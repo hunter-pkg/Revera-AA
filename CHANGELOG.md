@@ -4,7 +4,7 @@
 • Morphe updates: Detects Morphe-patched installs and adds Open Morphe and Download APK actions in the update prompt to protect your Spotify icon and login.
 • Performance: Faster song startup and rebuffer recovery by deferring non-critical like checks, Connect device scans, and uncached notification cover decoding off the initial audio burst.
 • Playback & TV: Hardware volume buttons always control media volume, Android TV adds Audio Sources priority settings with smoother seek and lower memory usage, and Spotify Connect ad-mute restores reliably.
-• Stability & Security: Hardened local music playback, Blend/playlist cache sync, YouTube Music sign-out cleanup, offline key protection, and network security checks.
+• Stability & Security: Hardened Blend/playlist cache sync, YouTube Music sign-out cleanup, offline key protection, and network security checks.
 
 ## 1.1.5
 • Fixed Android Auto Queue: Switching playlists or asking Gemini for a Daylist now clears the old list and shows the right upcoming songs right away, even when your phone stays locked.
