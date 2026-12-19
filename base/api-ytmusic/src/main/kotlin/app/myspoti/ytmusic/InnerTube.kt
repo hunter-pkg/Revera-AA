@@ -179,7 +179,7 @@ class InnerTube(
                                 invalidateCookies()
                                 throw SignedOut(Ytm.PROVIDER)
                             }
-                            if (!r.isSuccessful) throw IOException("${Ytm.PROVIDER}: $endpoint answered ${r.code}")?.toLongOrNull()?.times(1000))
+                            if (!r.isSuccessful) throw IOException("${Ytm.PROVIDER}: $endpoint answered ${r.code}")
                             val text = r.body.string()
                             val parsed = runCatching { json.parseToJsonElement(text).jsonObject }
                                 .getOrElse { throw IOException("${Ytm.PROVIDER}: $endpoint answer is not JSON") }
