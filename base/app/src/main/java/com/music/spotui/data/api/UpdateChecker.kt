@@ -213,7 +213,7 @@ object UpdateChecker {
      * without GitHub's generated part, Markdown emphasis or link syntax.
      */
     fun cleanNotes(body: String): String = body
-        .substringBefore("**Full Changelog**").substringBefore("## What's Changed")
+        .substringBefore("**Full Changelog**").substringBefore("## What's Changed").substringBefore("### Which file should I download?")
         .lines().map { it.trimEnd() }
         .filter { it.isNotBlank() }
         .joinToString("\n") { line ->

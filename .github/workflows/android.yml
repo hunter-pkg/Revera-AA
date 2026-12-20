@@ -174,10 +174,6 @@ jobs:
           [ -s release-notes.md ] || echo "See the commits since the previous release." > release-notes.md
           cat release-notes.md
 
-      - name: Append download guide to release notes
-        working-directory: .
-        run: |
-          grep -q "Which file should I download?" "base/release-notes.md" 2>/dev/null || printf '\n\n### Which file should I download?\n* **Most Android phones:** `Revera-ARMv8.apk`\n* **Older 32 bit phones:** `Revera-ARMv7.apk`\n* **Android TV / Google TV:** `Revera-TV.apk`\n* **Not sure which phone you have?** `Revera-universal.apk`\n' >> "base/release-notes.md"
       - uses: softprops/action-gh-release@v3
         with:
           files: base/app/build/release-apks/*.apk

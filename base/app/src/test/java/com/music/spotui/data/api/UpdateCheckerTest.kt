@@ -60,6 +60,7 @@ class UpdateCheckerTest {
     @Test fun notesKeepTheChangelogSectionAsPlainLines() {
         val body = "- **Local Files**: a folder\n  - nested [link](https://x.y)\n\n**Full Changelog**: https://github.com/a/b/compare/v1...v2"
         assertEquals("• Local Files: a folder\n  • nested link", UpdateChecker.cleanNotes(body))
+        assertEquals("• Bug fixes", UpdateChecker.cleanNotes("- Bug fixes\n\n### Which file should I download?\n* ARMv8"))
     }
     @Test fun findsThisAppsApkForThisChannelAndAbi() {
         val r = org.json.JSONObject("""{"tag_name":"v2.5.0","assets":[

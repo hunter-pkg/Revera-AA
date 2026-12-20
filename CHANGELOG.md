@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.9
+• Bug fixes and performance improvements.
+
 ## 1.1.8
 • Bug fixes and performance improvements.
 
