@@ -1454,11 +1454,6 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                         style = com.music.spotui.ui.immersive.Immersive.Body,
                         color = com.music.spotui.ui.immersive.Immersive.Text,
                     )
-                    Text(
-                        text = "hunter-pkg/Revera-AA",
-                        style = com.music.spotui.ui.immersive.Immersive.Caption,
-                        color = com.music.spotui.ui.immersive.Immersive.TextSecondary,
-                    )
                 }
             }
         }

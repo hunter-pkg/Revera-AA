@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.2.0
+**Revera AA is now IMA**
+
+• **New identity:** Renamed from Revera AA to **IMA** across the app, onboarding, notifications, and settings. Your login, playlists, offline downloads, and Android Auto setup stay intact.
+• **New icon & onboarding:** Replaced the launcher, splash, monochrome, and notification icons with the new violet to orange IMA symbol on pure black, paired with a matching onboarding screen.
+• **Morphe update check:** Morphe patched installs now wait until the matching Morphe patch release is published before showing an in app update alert.
+• **New official site:** Moved the official site and 400+ car guide to https://hunter-pkg.github.io/IMA/.
+• **Cleanup:** Removed extra About links and cleaned up the Settings GitHub button.
+
+### Which file should I download?
+• **Most Android phones:** `IMA-1.2.0-ARMv8.apk`
+• **Older 32 bit phones:** `IMA-1.2.0-ARMv7.apk`
+• **Universal (all phones):** `IMA-1.2.0-universal.apk`
+• **Android TV:** `IMA-1.2.0-TV.apk`
+• *(Duplicate `Revera-1.2.0-*.apk` files are included on this transition release only so existing `v1.1.9` installs update automatically.)*
+
 ## 1.1.9
 • Bug fixes and performance improvements.
 

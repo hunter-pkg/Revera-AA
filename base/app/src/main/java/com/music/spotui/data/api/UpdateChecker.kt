@@ -61,7 +61,7 @@ object UpdateChecker {
         val sameSource = prefs.getString("source", null) == repo
         val freshEnough = sameSource && checkedThisLaunch && (now - prefs.getLong("checked_at", 0L) < INTERVAL_MS || now - prefs.getLong("tried_at", 0L) < RETRY_MS)
         if (freshEnough) return@withContext pending(prefs, manual)
-        val result = fetch(repo, force = !checkedThisLaunch)
+        val result = fetch(repo, force = !checkedThisLaunch, repackaged = AppUpdater.isRepackagedInstall(context))
         if (result is Fetch.Ok) checkedThisLaunch = true
         store(prefs, result, now)
         pending(prefs, manual)
@@ -75,7 +75,7 @@ object UpdateChecker {
         val repo = BuildConfig.UPDATE_BASE_URL
         if (repo.isBlank()) return@withContext Outcome.UpToDate
         val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
-        val result = fetch(repo, force = true)
+        val result = fetch(repo, force = true, repackaged = AppUpdater.isRepackagedInstall(context))
         store(prefs, result, System.currentTimeMillis())
         when (result) {
             is Fetch.Err -> Outcome.Failed(result.rateLimited)
@@ -99,7 +99,7 @@ object UpdateChecker {
         e.apply()
     }
 
-    private fun fetch(repo: String, force: Boolean): Fetch = try {
+    private fun fetch(repo: String, force: Boolean, repackaged: Boolean = false): Fetch = try {
         // Stable builds follow "latest", which never includes pre-releases. A beta build
         // reads the list: the newest beta, compared with [isNewer].
         // Both channels read the list: the repository also carries Myspoti's releases (2.x, whose
@@ -107,7 +107,7 @@ object UpdateChecker {
         val url = "$repo/releases?per_page=30"
         val request = Request.Builder().url(url)
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "Revera-AA/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "IMA/${BuildConfig.VERSION_NAME}")
             .apply { if (force) { header("Cache-Control", "no-cache, no-store, max-age=0"); header("Pragma", "no-cache") } }.build()
         http.newCall(request).execute().use { r ->
             if (!r.isSuccessful) return@use Fetch.Err(r.code == 429 || (r.code == 403 && r.header("x-ratelimit-remaining") == "0"))
@@ -116,9 +116,28 @@ object UpdateChecker {
             // Betas and releases are two apps (different package names, one cannot update the
             // other): each one is offered its own channel only.
             // A pre-release that is not a version of the app (a test build's tag) is never offered.
-            Fetch.Ok(newest(list, directBase = BuildConfig.PROJECT_URL))
+            val found = newest(list, directBase = BuildConfig.PROJECT_URL)
+            if (found != null && repackaged && !morpheSupports(found.version, force)) Fetch.Ok(null) else Fetch.Ok(found)
         }
     } catch (e: Exception) { Fetch.Err(false) }
+
+    private fun morpheSupports(version: String, force: Boolean): Boolean = try {
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/hunter-pkg/revera-aa-morphe-patches/releases?per_page=10")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "IMA/${BuildConfig.VERSION_NAME}")
+            .apply { if (force) { header("Cache-Control", "no-cache, no-store, max-age=0"); header("Pragma", "no-cache") } }
+            .build()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) return@use false
+            val arr = org.json.JSONArray(r.body.string())
+            val pat = Regex("\\bv?${Regex.escape(version)}\\b")
+            (0 until arr.length()).any { i ->
+                val obj = arr.getJSONObject(i)
+                !obj.optBoolean("draft") && pat.containsMatchIn(obj.optString("body") + " " + obj.optString("name"))
+            }
+        }
+    } catch (_: Exception) { false }
 
     /**
      * The newest release of this app and channel in [releases] (GitHub's list): a stable build takes

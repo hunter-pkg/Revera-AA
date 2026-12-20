@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Announce a GitHub release of Myspoti on Discord (webhook), as one tidy embed.
+"""Announce a GitHub release of IMA on Discord (webhook), as one tidy embed.
 
 usage: tools/discord_release.py TAG [--dry-run]
 env:   DISCORD_WEBHOOK_URL (required unless --dry-run), GITHUB_TOKEN (optional, API rate limit),
@@ -12,7 +12,7 @@ import json, os, re, sys, urllib.parse, urllib.request
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "kota-zo/myspoti")
 GREEN = 0x1ED760
-LOGO = f"https://raw.githubusercontent.com/{REPO}/main/docs/brand/myspoti-logo-512.png"
+LOGO = f"https://raw.githubusercontent.com/{REPO}/main/docs/brand/ima-logo-512.png"
 MAX_DESCRIPTION = 3900  # Discord allows 4096 in an embed description
 TAG_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-beta\.([1-9]\d*))?$")
 WEBHOOK_RE = re.compile(r"^https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+(?:\?[^\s]*)?$")
@@ -58,15 +58,15 @@ def payload(release):
         fields.append({"name": "Download", "value": f"[{apk['name']}]({apk['browser_download_url']}) ({size:.1f} MB)", "inline": True})
     fields.append({"name": "Release", "value": f"[{tag} on GitHub]({url})", "inline": True})
     return {
-        "username": "Myspoti",
+        "username": "IMA",
         "avatar_url": LOGO,
-        "content": f"**Myspoti {version}** is out.",
+        "content": f"**IMA {version}** is out.",
         "allowed_mentions": {"parse": []},
         "embeds": [{
-            "title": f"Myspoti {version}",
+            "title": f"IMA {version}",
             "url": url,
             "description": shorten(notes, url),
-            "color": GREEN,
+            "color": 0xFF3B6B,
             "thumbnail": {"url": LOGO},
             "fields": fields,
             "footer": {"text": REPO},

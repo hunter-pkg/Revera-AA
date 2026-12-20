@@ -30,7 +30,7 @@ val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
  * so their update check, which installs only its own package, opens the release page for these
  * instead of trying an APK it cannot install over itself.
  */
-val APK_NAME = "Revera"
+val APK_NAME = "IMA"
 val projectUrl = "https://github.com/hunter-pkg/Revera-AA"
 
 android {
@@ -121,7 +121,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "+${rootProject.extra["reveraGitCommit"]}"
-            manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA"
+            manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA dev"
             manifestPlaceholders["cliEnabled"] = "true"
         }
         release {
@@ -131,7 +131,7 @@ android {
             // -PoverDev: the optimised build under the dev app's id, to measure the speed of a
             // beta on the test phone without replacing the signed beta installed there.
             if (findProperty("overDev") != null && !automixLab) {
-                manifestPlaceholders["appLabel"] = "IMA"
+                manifestPlaceholders["appLabel"] = "IMA dev"
             }
             // The Mix Lab stays drivable from the CLI in its optimised build, as in its debug one.
             if (automixLab) manifestPlaceholders["cliEnabled"] = "true"

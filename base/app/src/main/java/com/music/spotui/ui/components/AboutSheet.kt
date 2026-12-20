@@ -68,9 +68,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
             Text(stringResource(R.string.about_free), color = AppMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
-            AboutRow(stringResource(R.string.about_discord), stringResource(R.string.about_discord_detail)) { openUrl(context, DISCORD_URL) }
-            AboutRow("Forgejo", stringResource(R.string.about_github_detail)) { openUrl(context, BuildConfig.PROJECT_URL) }
-            AboutRow("Open Source (GPL-3.0)", "https://github.com/hunter-pkg/Revera-AA") { openUrl(context, "https://github.com/hunter-pkg/Revera-AA") }
+            AboutRow("GitHub (IMA)", "Open Source (GPL-3.0)") { openUrl(context, "https://github.com/hunter-pkg/Revera-AA") }
         }
     }
 }

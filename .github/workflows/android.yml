@@ -147,8 +147,12 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           if [[ "$VERSION" != *-* ]]; then
             for suffix in ARMv8 ARMv7 universal TV; do
-              src="app/build/release-apks/Revera-${VERSION}-${suffix}.apk"
-              [ -f "$src" ] && cp "$src" "app/build/release-apks/Revera-${suffix}.apk"
+              src="app/build/release-apks/IMA-${VERSION}-${suffix}.apk"
+              if [ -f "$src" ]; then
+                cp "$src" "app/build/release-apks/IMA-${suffix}.apk"
+                cp "$src" "app/build/release-apks/Revera-${VERSION}-${suffix}.apk"
+                cp "$src" "app/build/release-apks/Revera-${suffix}.apk"
+              fi
             done
           fi
 
