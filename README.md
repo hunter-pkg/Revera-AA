@@ -66,4 +66,4 @@ Search 400+ supported cars and stereos on **[hunter-pkg.github.io/Revera-AA/#car
 
 Licensed under **[GPL 3.0](LICENSE)**. Originally derived from [Myspoti](https://github.com/kota-zo/myspoti), [Orpheon](https://github.com/kota-zo/Orpheon), and [Revera](https://github.com/caruno-git/Revera), with UI and equalizer components from [BitChord](https://github.com/kushagrasinghx/BitChord). Full notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Spotify AB or Google LLC.
 
-<sub>Package: <code>app.revera.aa</code> | Version: <code>1.1.5</code> | <code>arm64-v8a</code> (<code>Revera-ARMv8.apk</code>) | <code>app.revera.aa 1.1.5 arm64</code></sub>
+<sub>Package: <code>app.revera.aa</code> | Version: <code>1.1.9</code> | <code>arm64-v8a</code> (<code>Revera-ARMv8.apk</code>) | <code>app.revera.aa 1.1.9 arm64</code></sub>
