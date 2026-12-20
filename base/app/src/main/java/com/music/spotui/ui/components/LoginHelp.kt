@@ -97,7 +97,7 @@ fun copyLoginError(context: android.content.Context) {
         val webview = android.webkit.WebView.getCurrentWebViewPackage()?.versionName ?: "unknown"
         val tail = DiagnosticReport.recent(context).lineSequence().toList().takeLast(80).joinToString("\n")
         val report = buildString {
-            append("Revera ").append(app.myspoti.engine.BuildConfig.VERSION_NAME)
+            append("IMA ").append(app.myspoti.engine.BuildConfig.VERSION_NAME)
                 .append(" (").append(app.myspoti.engine.BuildConfig.VERSION_CODE).append(")\n")
             append("Android ").append(android.os.Build.VERSION.RELEASE)
                 .append(" / SDK ").append(android.os.Build.VERSION.SDK_INT).append('\n')
@@ -110,7 +110,7 @@ fun copyLoginError(context: android.content.Context) {
             }
         }
         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Revera login error", report))
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("IMA login error", report))
         android.widget.Toast.makeText(context, context.getString(R.string.login_error_copied), android.widget.Toast.LENGTH_SHORT).show()
     }
 }

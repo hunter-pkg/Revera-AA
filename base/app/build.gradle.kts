@@ -52,7 +52,7 @@ android {
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
     defaultConfig {
         applicationId = if (automixLab) "app.revera.automixlab" else "app.revera.aa"
-        manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera-AA"
+        manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA"
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
         minSdk = 29
@@ -121,7 +121,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "+${rootProject.extra["reveraGitCommit"]}"
-            manifestPlaceholders["appLabel"] = if (automixLab) "Revera Mix Lab" else "Revera dev"
+            manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA"
             manifestPlaceholders["cliEnabled"] = "true"
         }
         release {
@@ -131,7 +131,7 @@ android {
             // -PoverDev: the optimised build under the dev app's id, to measure the speed of a
             // beta on the test phone without replacing the signed beta installed there.
             if (findProperty("overDev") != null && !automixLab) {
-                manifestPlaceholders["appLabel"] = "Revera dev"
+                manifestPlaceholders["appLabel"] = "IMA"
             }
             // The Mix Lab stays drivable from the CLI in its optimised build, as in its debug one.
             if (automixLab) manifestPlaceholders["cliEnabled"] = "true"

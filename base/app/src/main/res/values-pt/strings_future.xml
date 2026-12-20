@@ -35,5 +35,5 @@
     <string name="settings_genius_title">Genius</string>
     <string name="settings_genius_detail">O significado das músicas e as anotações dos versos, e as letras do Genius quando nenhuma outra fonte as tem. Desativado: nada é pedido ao Genius.</string>
     <string name="welcome_start">Começar</string>
-    <string name="setup_account_spotify_next">Depois você entra na página oficial do Spotify. O Revera nunca vê a sua senha.</string>
+    <string name="setup_account_spotify_next">Depois você entra na página oficial do Spotify. O IMA nunca vê a sua senha.</string>
 </resources>

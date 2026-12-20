@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Revera</string>
-    <string name="wear_no_phone">Open Revera on your phone, signed in, with the watch connected.</string>
+    <string name="app_name">IMA</string>
+    <string name="wear_no_phone">Open IMA on your phone, signed in, with the watch connected.</string>
     <string name="wear_loading">Loading…</string>
     <string name="wear_nothing_playing">Nothing playing</string>
     <string name="wear_library">Your music</string>

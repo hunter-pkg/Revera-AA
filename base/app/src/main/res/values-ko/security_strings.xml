@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_playback_mirror">여기에서 Spotify가 자동으로 재생되도록 합니다. 카운트가 귀하의 계정에서 수신됩니다</string>
-    <string name="action_attest">이것이 Revera 임을 증명하세요</string>
+    <string name="action_attest">이것이 IMA 임을 증명하세요</string>
     <string name="action_ui_style">모습을 바꿔보세요</string>
     <string name="mirror_indicator">%1$s에 의해 미러링된 Spotify</string>
 </resources>

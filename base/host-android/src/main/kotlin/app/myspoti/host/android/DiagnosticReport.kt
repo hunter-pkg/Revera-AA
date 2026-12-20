@@ -175,7 +175,7 @@ object DiagnosticReport {
         // logcat() already masks secrets. Keep its complete available history in the export:
         // DiagnosticDigest's caps can discard the failure that prompted the report.
         return buildString {
-            appendLine("Myspoti diagnostic report")
+            appendLine("IMA diagnostic report")
             // The 402 questions answered in one screen (Refusal402), before anything else.
             appendLine("--- 402 summary ---")
             summary.forEach { (k, v) -> appendLine("${k.padEnd(12)}: ${app.myspoti.spotify.report.DiagnosticDigest.mask(v)}") }

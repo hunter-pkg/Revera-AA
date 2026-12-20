@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nerd_title">전문가를 위한 통계</string>
-    <string name="nerd_section_exo">Revera 플레이어(ExoPlayer)</string>
+    <string name="nerd_section_exo">IMA 플레이어(ExoPlayer)</string>
     <string name="nerd_section_spotify">Spotify (웹 플레이어)</string>
     <string name="nerd_source">소스</string>
     <string name="nerd_source_extension">확장자:%1$s</string>

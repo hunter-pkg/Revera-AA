@@ -57,11 +57,11 @@ fun AboutSheet(onDismiss: () -> Unit) {
         Column(Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 20.dp)) {
                 Image(
-                    painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(tone(0xFF121212)),
+                    painterResource(R.drawable.ic_ima_brand), contentDescription = null,
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Color.Black),
                 )
                 Column(Modifier.padding(start = 14.dp)) {
-                    Text("Revera", color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("IMA", color = AppText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text("${stringResource(R.string.settings_item_version_title)} ${BuildConfig.VERSION_NAME}",
                         color = AppMuted, fontSize = 13.sp)
                 }
@@ -70,7 +70,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
             AboutRow(stringResource(R.string.about_discord), stringResource(R.string.about_discord_detail)) { openUrl(context, DISCORD_URL) }
             AboutRow("Forgejo", stringResource(R.string.about_github_detail)) { openUrl(context, BuildConfig.PROJECT_URL) }
-            AboutRow("Origin: Myspoti (GPL-3.0)", "https://github.com/hunter-pkg/Revera-AA") { openUrl(context, "https://github.com/hunter-pkg/Revera-AA") }
+            AboutRow("Open Source (GPL-3.0)", "https://github.com/hunter-pkg/Revera-AA") { openUrl(context, "https://github.com/hunter-pkg/Revera-AA") }
         }
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wear_no_phone">Ouvrez Revera sur votre téléphone, connecté à votre compte, avec la montre reliée.</string>
+    <string name="wear_no_phone">Ouvrez IMA sur votre téléphone, connecté à votre compte, avec la montre reliée.</string>
     <string name="wear_loading">Chargement…</string>
     <string name="wear_nothing_playing">Rien en lecture</string>
     <string name="wear_library">Votre musique</string>

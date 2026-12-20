@@ -7,7 +7,7 @@
     <string name="welcome_rotate_clips">官方视频。</string>
     <string name="welcome_rotate_offline">通过扩展离线收听。</string>
     <string name="welcome_login">使用 Spotify 登录</string>
-    <string name="welcome_privacy">你将在 Spotify 自己的页面登录。Revera 永远看不到你的密码。</string>
+    <string name="welcome_privacy">你将在 Spotify 自己的页面登录。IMA 永远看不到你的密码。</string>
     <string name="remove_from_liked">从“已点赞的歌曲”中移除</string>
     <string name="repeat_on">循环播放：开</string>
     <string name="repeat_one">单曲循环</string>
@@ -61,7 +61,7 @@
     <string name="background_playback_title">后台播放</string>
     <string name="background_playback_on">电池优化已关闭：息屏后音乐和 Spotify Connect 仍会继续播放。</string>
     <string name="background_playback_off">请关闭电池优化，以免 Android 在后台暂停应用。</string>
-    <string name="background_playback_samsung">息屏后，三星系统仍可能让 Revera 进入休眠。请将其加入“永不休眠的应用”：设置 &gt; 电池 &gt; 后台使用限制。</string>
+    <string name="background_playback_samsung">息屏后，三星系统仍可能让 IMA 进入休眠。请将其加入“永不休眠的应用”：设置 &gt; 电池 &gt; 后台使用限制。</string>
     <string name="background_playback_open">打开应用设置</string>
     <plurals name="local_files_count">
         <item quantity="other">%d 首曲目</item>
@@ -69,7 +69,7 @@
     <string name="local_files_none_subtitle">在此设备上没有找到可播放的音频文件。有文件后会显示在这里。</string>
     <string name="downloads_empty_title">下载后可离线收听</string>
     <string name="downloads_empty_subtitle">点按歌曲菜单中的“下载”，或专辑、播放列表的下载按钮。</string>
-    <string name="downloads_source">无损 FLAC，已与原始录音核对。仅保存在 Revera 内。</string>
+    <string name="downloads_source">无损 FLAC，已与原始录音核对。仅保存在 IMA 内。</string>
     <string name="downloads_size">此手机上占用 %1$s</string>
     <string name="download_unavailable">未找到匹配的录音</string>
     <string name="download_retry">重试</string>
@@ -82,8 +82,8 @@
     <string name="playlist_not_found">未找到播放列表</string>
     <string name="browse_new_releases">新发行</string>
     <string name="language_auto">自动</string>
-    <string name="language_auto_detail">若 Revera 支持手机的语言则使用该语言（中文、德语、俄语、法语、希腊语、葡萄牙语、波兰语、西班牙语、意大利语、英语），否则使用英语</string>
-    <string name="language_partial_note">其他语言：仅翻译 Spotify 自身的标签，Revera 的文字仍为英语。</string>
+    <string name="language_auto_detail">若 IMA 支持手机的语言则使用该语言（中文、德语、俄语、法语、希腊语、葡萄牙语、波兰语、西班牙语、意大利语、英语），否则使用英语</string>
+    <string name="language_partial_note">其他语言：仅翻译 Spotify 自身的标签，IMA 的文字仍为英语。</string>
     <string name="restart_player_title">重启播放器</string>
     <string name="restart_player_detail">音乐无响应时：重新加载 Spotify 播放器</string>
     <string name="ad_playing">广告</string>
@@ -102,22 +102,22 @@
     <string name="playlist_change_refused">Spotify 拒绝了对此播放列表的更改</string>
     <string name="download_kept_by_list">仍保留下载：已下载的播放列表包含它</string>
     <string name="download_kept_by_named">仍保留下载：已下载的“%1$s”包含它</string>
-    <string name="support_title">支持 Revera</string>
-    <string name="support_body">Revera 免费、无广告，由我在业余时间制作。如果你喜欢它，一点小小的捐助能帮助它继续下去。</string>
+    <string name="support_title">支持 IMA</string>
+    <string name="support_body">IMA 免费、无广告，由我在业余时间制作。如果你喜欢它，一点小小的捐助能帮助它继续下去。</string>
     <string name="support_scan">用手机扫描</string>
     <string name="support_action">在 Ko-fi 上支持</string>
     <string name="support_decline">不用了</string>
     <string name="support_row_detail">在 Ko-fi 或 GitHub Sponsors 上的小额捐助有助于应用持续更新</string>
     <string name="supporter_perks_title">支持者福利</string>
     <string name="supporter_perks_detail">强调色、应用图标和徽章，以表谢意</string>
-    <string name="supporter_perks_locked">支持 Revera 后解锁。全凭自觉：不会进行任何验证。</string>
-    <string name="supporter_i_supported">我已支持 Revera</string>
+    <string name="supporter_perks_locked">支持 IMA 后解锁。全凭自觉：不会进行任何验证。</string>
+    <string name="supporter_i_supported">我已支持 IMA</string>
     <string name="supporter_how">你是如何支持的？</string>
     <string name="supporter_once">一次捐助</string>
     <string name="supporter_monthly">每月</string>
     <string name="supporter_badge">支持者</string>
     <string name="supporter_thanks_title">感谢你的支持！</string>
-    <string name="supporter_thanks_body">如果 Revera 仍然对你有帮助，再次小额捐助能帮助它继续下去。</string>
+    <string name="supporter_thanks_body">如果 IMA 仍然对你有帮助，再次小额捐助能帮助它继续下去。</string>
     <string name="support_again">再次支持</string>
     <string name="supporter_accent">强调色</string>
     <string name="supporter_icon">应用图标</string>
@@ -140,7 +140,7 @@
     <string name="song_radio_name">%1$s 电台</string>
     <string name="local_files_find_hint">在本地文件中查找</string>
     <string name="data_saver_title">流量节省</string>
-    <string name="data_saver_summary">使用移动数据时，Revera 不使用流量：只播放已下载的歌曲和本地文件</string>
+    <string name="data_saver_summary">使用移动数据时，IMA 不使用流量：只播放已下载的歌曲和本地文件</string>
     <string name="data_saver_blocked">流量节省：使用移动数据时，只播放已下载的歌曲和本地文件</string>
     <string name="new_releases_followed">来自你关注的艺人</string>
     <string name="new_releases_latest">最新发行</string>
@@ -183,7 +183,7 @@
     <string name="recap_top_tracks">热门曲目</string>
     <string name="recap_top_artists">热门艺人</string>
     <string name="recap_top_albums">热门专辑</string>
-    <string name="recap_private_note">统计在 Revera 中播放的所有内容（Spotify、下载、本地文件）。数据仅保存在此手机上，绝不会发送给 Spotify。</string>
+    <string name="recap_private_note">统计在 IMA 中播放的所有内容（Spotify、下载、本地文件）。数据仅保存在此手机上，绝不会发送给 Spotify。</string>
     <string name="recap_detail">你的收听记录，包括下载和本地文件</string>
     <string name="track_credits">创作人员</string>
     <string name="exclude_taste">从你的口味档案中排除</string>
@@ -211,7 +211,7 @@
     <string name="track_sort_artist">艺人</string>
     <string name="track_sort_album">专辑</string>
     <string name="track_sort_duration">时长</string>
-    <string name="setup_title">设置 Revera</string>
+    <string name="setup_title">设置 IMA</string>
     <string name="setup_subtitle">按需授权；之后可在手机设置中更改。</string>
     <string name="setup_notifications_title">通知</string>
     <string name="setup_notifications_detail">在锁屏和通知栏中控制播放</string>
@@ -223,7 +223,7 @@
     <string name="setup_battery_detail">息屏后音乐继续播放</string>
     <string name="setup_enable">允许</string>
     <string name="setup_continue">继续</string>
-    <string name="setup_intro_title">Revera 如何运作</string>
+    <string name="setup_intro_title">IMA 如何运作</string>
     <string name="setup_intro_subtitle">开始前需要知道的三件事。</string>
     <string name="setup_intro_spotify_title">Spotify，没有广告</string>
     <string name="setup_intro_spotify_detail">你的账号、歌单和喜欢的歌曲，由 Spotify 自己的网页播放器播放。免费账号也能用。</string>
@@ -232,7 +232,7 @@
     <string name="setup_intro_ext_title">扩展，按需使用</string>
     <string name="setup_intro_ext_detail">社区制作的附加组件：其他音源、下载等等。稍后详细介绍。</string>
     <string name="setup_ext_title">扩展</string>
-    <string name="setup_ext_subtitle">Revera 本身就能用：它播放 Spotify。扩展是社区制作的可选附加组件，能做得更多。</string>
+    <string name="setup_ext_subtitle">IMA 本身就能用：它播放 Spotify。扩展是社区制作的可选附加组件，能做得更多。</string>
     <string name="setup_ext_audio_title">其他音源</string>
     <string name="setup_ext_audio_detail">扩展可以从其他音源播放你的歌曲，音质由它提供。</string>
     <string name="setup_ext_download_title">下载</string>
@@ -240,7 +240,7 @@
     <string name="setup_ext_more_detail">由作者添加的首页板块、页面和工具。</string>
     <string name="setup_ext_safe_title">一切由你掌控</string>
     <string name="setup_ext_safe_detail">安装前，它会显示可以做什么。需要更多权限时会再次询问，你也可以随时移除。</string>
-    <string name="setup_ext_where">在 设置 › 扩展 中查找，来源包括 GitHub、GitLab 和 Codeberg。扩展由其作者编写，而非 Revera。</string>
+    <string name="setup_ext_where">在 设置 › 扩展 中查找，来源包括 GitHub、GitLab 和 Codeberg。扩展由其作者编写，而非 IMA。</string>
     <string name="setup_ext_browse">查看扩展</string>
     <string name="local_folders_button">文件夹</string>
     <string name="local_folders_title">文件夹</string>
@@ -273,7 +273,7 @@
     <string name="quality_download_hires">FLAC Hi-Res</string>
     <string name="quality_download_hires_detail">有则使用 24 位，文件约大三倍</string>
     <string name="setup_quality_title">音质</string>
-    <string name="setup_quality_subtitle">选择 Revera 播放和保存音乐的方式。之后可在“设置”中更改。</string>
+    <string name="setup_quality_subtitle">选择 IMA 播放和保存音乐的方式。之后可在“设置”中更改。</string>
     <string name="downloads_off_toast">下载已关闭。请在“设置”中开启。</string>
     <string name="quality_streaming_high_detail">160 kbit/s</string>
     <string name="quality_download_small">最小</string>
@@ -287,7 +287,7 @@
     <string name="quality_now_unknown">暂时未知：请先播放一首歌</string>
     <string name="update_downloading">正在下载… %1$d%%</string>
     <string name="update_installing">正在安装…</string>
-    <string name="update_needs_permission">要更新，请允许 Revera 安装应用，然后回到这里。</string>
+    <string name="update_needs_permission">要更新，请允许 IMA 安装应用，然后回到这里。</string>
     <string name="update_allow">允许</string>
     <string name="update_failed">更新失败：%1$s</string>
     <string name="update_retry">重试</string>
@@ -365,9 +365,9 @@
     <string name="share_as_image">以图片分享</string>
     <string name="settings_autoplay_title">自动播放</string>
     <string name="settings_autoplay_detail">音乐播放完后，继续播放类似的歌曲</string>
-    <string name="myspoti_shuffle_title">Revera 随机播放</string>
+    <string name="myspoti_shuffle_title">IMA 随机播放</string>
     <string name="myspoti_shuffle_detail">开启随机播放后，播放列表、专辑或“已点赞的歌曲”会以随机顺序将每首歌播放一次，然后重新开始。关闭：使用 Spotify 的随机播放。免费账号在某些列表中可能仍使用 Spotify 的随机播放。</string>
-    <string name="myspoti_shuffle_imposed">Spotify 在此列表中为你的账号保留了它自己的随机播放：此列表已关闭 Revera 随机播放。</string>
+    <string name="myspoti_shuffle_imposed">Spotify 在此列表中为你的账号保留了它自己的随机播放：此列表已关闭 IMA 随机播放。</string>
     <string name="settings_crossfade_title">淡入淡出（曲目淡入淡出，不重叠）</string>
     <string name="settings_crossfade_detail">一首歌在最后几秒淡出，下一首淡入。它们不会同时播放：一个播放器，一路音频流。</string>
     <string name="settings_crossfade_off">关</string>
@@ -440,7 +440,7 @@
     <string name="playlist_invite_join">加入</string>
     <string name="playlist_invite_joined">你现在是协作者</string>
     <string name="settings_keep_playing_title">关闭应用后继续播放</string>
-    <string name="settings_keep_playing_detail">关闭后，从最近任务中关闭 Revera 会停止音乐</string>
+    <string name="settings_keep_playing_detail">关闭后，从最近任务中关闭 IMA 会停止音乐</string>
     <string name="recommended_songs_from_name">根据此播放列表的名称</string>
     <string name="recommended_songs_from_songs">根据此播放列表中的内容</string>
     <string name="recommended_songs_refresh">刷新</string>
@@ -540,7 +540,7 @@
     <string name="song_unavailable">%1$s 不可用。</string>
     <string name="songs_skipped_by_spotify">Spotify 不断跳过无法播放的歌曲，因此播放已暂停。点按播放重试，或检查你的账号和网络连接。</string>
     <string name="licences_refused_by_spotify">Spotify 暂时拒绝在此账号上播放歌曲（音频许可被拒绝），因此播放已暂停。请稍等片刻后点按播放重试，并检查该账号能否在官方 Spotify 应用中正常播放。</string>
-    <string name="licences_refused_old_widevine">Spotify 拒绝了此手机的音频许可：它的 DRM（Widevine %1$s）比 Spotify 网页播放器接受的版本更旧，与账号无关，因此已暂停播放。在此手机上无法通过 Revera 播放 Spotify 歌曲；音频来源扩展可以播放它们。</string>
+    <string name="licences_refused_old_widevine">Spotify 拒绝了此手机的音频许可：它的 DRM（Widevine %1$s）比 Spotify 网页播放器接受的版本更旧，与账号无关，因此已暂停播放。在此手机上无法通过 IMA 播放 Spotify 歌曲；音频来源扩展可以播放它们。</string>
     <string name="playlist_member_listener">听众</string>
     <string name="playlist_member_remove_collab">取消协作者身份</string>
     <string name="playlist_member_make_collab">设为协作者</string>
@@ -622,7 +622,7 @@
         <item quantity="other">接下来将播放 %d 首歌曲</item>
     </plurals>
     <string name="queue_list_none">这些歌曲都无法加入队列</string>
-    <string name="setup_ext_download_detail">下载和其他音频来源都来自扩展。在下一页安装一个社区扩展即可下载歌曲并离线收听。歌曲在 Revera 中保持加密。</string>
+    <string name="setup_ext_download_detail">下载和其他音频来源都来自扩展。在下一页安装一个社区扩展即可下载歌曲并离线收听。歌曲在 IMA 中保持加密。</string>
     <string name="setup_ext_home">跳到首页</string>
     <string name="show_filter_all">默认顺序</string>
     <string name="show_filter_all_played">所有单集都已收听。</string>
@@ -642,7 +642,7 @@
     <string name="lan_others">此网络中还有 %1$d 台设备需要先通过 Spotify 应用登录</string>
     <string name="equalizer_title">均衡器</string>
     <string name="equalizer_settings_detail">适用于扩展、下载和本地文件中歌曲的均衡器、速度和跳过静音</string>
-    <string name="equalizer_scope">适用于本地文件、下载内容、扩展以及通过 Revera 原生播放器播放的 Spotify 内容。Spotify 网页播放器和远程设备使用独立的音频路径。</string>
+    <string name="equalizer_scope">适用于本地文件、下载内容、扩展以及通过 IMA 原生播放器播放的 Spotify 内容。Spotify 网页播放器和远程设备使用独立的音频路径。</string>
     <string name="equalizer_enable">使用均衡器</string>
     <string name="equalizer_enable_detail">关闭时，或所有频段均为 0 dB 时，声音原样通过（无损流保持无损）。</string>
     <string name="equalizer_preset">预设</string>
@@ -698,8 +698,8 @@
     <string name="spatial_detail">中/侧声道处理：两侧的声音更突出，中间的声音保持不动。仅适用于来自扩展、下载和本地文件的歌曲：Spotify 自己的音频流不会被处理。单声道歌曲，以及关闭时的所有声音，均原样通过。</string>
     <string name="spatial_width">宽度</string>
     <string name="playlist_reorder_hint">拖动歌曲右侧的手柄即可移动</string>
-    <string name="lan_sonos_consent">要登录 %1$s，Spotify 会询问一次其桌面应用所用的授权。请允许，或关闭此页面。Revera 只读取页面最终跳转到的地址。</string>
-    <string name="lan_sonos_refused">%1$s 需要 Revera 无法获取的 Spotify 登录。请先用 Spotify 应用打开它一次，然后重试。</string>
+    <string name="lan_sonos_consent">要登录 %1$s，Spotify 会询问一次其桌面应用所用的授权。请允许，或关闭此页面。IMA 只读取页面最终跳转到的地址。</string>
+    <string name="lan_sonos_refused">%1$s 需要 IMA 无法获取的 Spotify 登录。请先用 Spotify 应用打开它一次，然后重试。</string>
     <string name="lan_sonos_group">%1$s 与其他音箱编组：请选择该组的主音箱，或在 Sonos 应用中取消编组。</string>
     <string name="voice_search">语音搜索</string>
     <string name="voice_search_unavailable">语音搜索需要安装 Google 应用</string>
@@ -757,7 +757,7 @@
     <string name="settings_dynamic_color_title">动态取色 (Material You)</string>
     <string name="settings_dynamic_color_detail">经典外观的强调色取自你的壁纸。沉浸式外观保留正在播放的封面颜色。</string>
     <string name="settings_system_font_title">系统字体</string>
-    <string name="settings_system_font_detail">用手机的字体显示应用文字，而不是 Revera 自带的字体</string>
+    <string name="settings_system_font_detail">用手机的字体显示应用文字，而不是 IMA 自带的字体</string>
     <string name="settings_download_lyrics_title">下载歌曲时一并下载歌词</string>
     <string name="settings_download_lyrics_detail">已下载的歌曲会保留歌词，无网络时也能显示</string>
     <string name="settings_section_storage">存储空间</string>
@@ -773,7 +773,7 @@
     <string name="settings_automix_cache_detail">此手机上占用 %1$s。清除后，歌曲播放时会重新分析。</string>
     <string name="settings_automix_cache_clear">清除</string>
     <string name="settings_automix_intro_title">AutoMix 如何工作</string>
-    <string name="settings_automix_intro_text">AutoMix 会混音 Revera 自己播放的歌曲：来自扩展、下载和此手机上的文件。Spotify 歌曲在 Spotify 网页播放器中播放，应用无法获得其声音：它们只会淡入淡出。\n\n每首歌曲只分析一次（节拍、小节、调性）。流媒体在 Wi-Fi 下分析，如你允许也可使用移动数据；未及时分析的歌曲会以淡入淡出切换。</string>
+    <string name="settings_automix_intro_text">AutoMix 会混音 IMA 自己播放的歌曲：来自扩展、下载和此手机上的文件。Spotify 歌曲在 Spotify 网页播放器中播放，应用无法获得其声音：它们只会淡入淡出。\n\n每首歌曲只分析一次（节拍、小节、调性）。流媒体在 Wi-Fi 下分析，如你允许也可使用移动数据；未及时分析的歌曲会以淡入淡出切换。</string>
     <string name="settings_automix_intro_ok">知道了</string>
     <string name="automix_reason_spotify">暂不混音：Spotify 歌曲在 Spotify 网页播放器中播放，只会淡入淡出。</string>
     <string name="automix_reason_cast">暂不混音：在 Cast 设备上，歌曲切换时不混音。</string>
@@ -785,7 +785,7 @@
     <string name="notify_releases_channel">新发行</string>
     <string name="notify_release_title">%1$s 的新作品</string>
     <string name="settings_release_notify">新发行通知</string>
-    <string name="settings_release_notify_detail">你关注的艺人发布新作品时发送通知，Revera 运行时每隔几小时检查一次</string>
+    <string name="settings_release_notify_detail">你关注的艺人发布新作品时发送通知，IMA 运行时每隔几小时检查一次</string>
     <string name="quality_streaming_very_high">极高</string>
     <string name="quality_streaming_very_high_detail">256 kbit/s，仅限 Premium 账户</string>
     <string name="login_help_button">帮助</string>
@@ -810,12 +810,12 @@
     <string name="settings_ytm_sync_note">播放由 YouTube Music 自己的网页播放器静音统计。YouTube Music 的应用无法控制它。</string>
     <string name="settings_sign_in_close">关闭</string>
     <string name="connect_after_ad">广告结束后切换到 %1$s</string>
-    <string name="app_log_copy">复制 Revera 日志</string>
+    <string name="app_log_copy">复制 IMA 日志</string>
     <string name="app_log_collecting">正在收集日志…</string>
     <string name="app_log_copied">日志已复制</string>
     <string name="app_log_failed">无法读取应用日志</string>
-    <string name="community_discord_title">Revera 社区</string>
-    <string name="community_discord_message">Revera 现在有 Discord 服务器了。欢迎加入，以便在 GitHub 仓库无法访问时继续保持联系并获取更新。</string>
+    <string name="community_discord_title">IMA 社区</string>
+    <string name="community_discord_message">IMA 现在有 Discord 服务器了。欢迎加入，以便在 GitHub 仓库无法访问时继续保持联系并获取更新。</string>
     <string name="community_discord_open">打开 Discord</string>
     <string name="community_discord_later">稍后</string>
     <string name="community_discord_failed">无法打开 Discord</string>
@@ -825,8 +825,8 @@
     <string name="settings_hide_podcasts_title">隐藏播客</string>
     <string name="settings_hide_podcasts_detail">在主页、搜索和音乐库中隐藏播客节目及单集</string>
     <string name="settings_download_public_title">将下载内容保存为可见文件</string>
-    <string name="settings_download_public_detail">新下载的歌曲将以未加密文件保存到 Download/Revera，可在文件管理器中查看，也可用其他应用播放。已下载的歌曲会保留在原位置。</string>
-    <string name="settings_download_public_needs_access">尚未授予“所有文件访问权限”。请在 Android 设置中授予权限，之后下载的歌曲将保存到 Download/Revera。</string>
+    <string name="settings_download_public_detail">新下载的歌曲将以未加密文件保存到 Download/IMA，可在文件管理器中查看，也可用其他应用播放。已下载的歌曲会保留在原位置。</string>
+    <string name="settings_download_public_needs_access">尚未授予“所有文件访问权限”。请在 Android 设置中授予权限，之后下载的歌曲将保存到 Download/IMA。</string>
     <string name="badge_sheet_title">徽章与特权</string>
     <string name="badge_row_detail">个人资料徽章、应用图标和强调色</string>
     <string name="badge_none">此账号暂无已激活的徽章</string>

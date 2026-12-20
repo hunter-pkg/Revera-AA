@@ -16,13 +16,13 @@
     <string name="sources_order_hint">As fontes são consultadas na ordem definida em Configurações (Reprodução, Downloads).</string>
     <string name="sources_below_account">Não é consultado: Spotify está acima</string>
     <string name="source_pick_title">Fonte</string>
-    <string name="source_pick_detail">Toca esta música e as próximas a partir da fonte que você escolher, até o Revera reiniciar. Sua ordem em Configurações continua como está.</string>
+    <string name="source_pick_detail">Toca esta música e as próximas a partir da fonte que você escolher, até o IMA reiniciar. Sua ordem em Configurações continua como está.</string>
     <string name="source_pick_playing">Tocando agora</string>
-    <string name="source_pick_temporary">Temporário: primeira até o Revera reiniciar</string>
+    <string name="source_pick_temporary">Temporário: primeira até o IMA reiniciar</string>
     <string name="source_pick_reset">Voltar à minha ordem</string>
     <string name="source_pick_reset_detail">A ordem definida em Configurações → Reprodução</string>
     <string name="source_pick_tag">temporário</string>
     <string name="source_pick_missing">%1$s não tem esta música: ela continua de onde estava e sua ordem fica como estava.</string>
     <string name="source_pick_next">%1$s toca a partir da próxima música: esta continua como está tocando.</string>
-    <string name="source_pick_active">Escolha temporária para esta sessão: %1$s é consultada primeiro, até o Revera reiniciar.</string>
+    <string name="source_pick_active">Escolha temporária para esta sessão: %1$s é consultada primeiro, até o IMA reiniciar.</string>
 </resources>

@@ -74,8 +74,8 @@
     <string name="settings_automix_segue_detail">Новый алгоритм подбора и воспроизведения переходов с более строгими ограничениями: некоторые пары треков воспроизводятся без сведения. Отключите, чтобы вернуться к прежнему алгоритму.</string>
     <string name="settings_automix_session">Диджейская сессия</string>
     <string name="settings_automix_session_detail">Разрешить начинать переход на музыкальном фрагменте до конца трека. Отключите, чтобы прослушивать больше каждого трека.</string>
-    <string name="settings_download_public_detail">Новые треки сохраняются без шифрования в папке Download/Revera. Их видно в файловом менеджере, и их можно воспроизводить в других приложениях. Уже скачанные треки остаются на прежнем месте.</string>
-    <string name="settings_download_public_needs_access">Разрешение «Доступ ко всем файлам» ещё не выдано. Выдайте его в настройках Android, чтобы сохранять загрузки в Download/Revera.</string>
+    <string name="settings_download_public_detail">Новые треки сохраняются без шифрования в папке Download/IMA. Их видно в файловом менеджере, и их можно воспроизводить в других приложениях. Уже скачанные треки остаются на прежнем месте.</string>
+    <string name="settings_download_public_needs_access">Разрешение «Доступ ко всем файлам» ещё не выдано. Выдайте его в настройках Android, чтобы сохранять загрузки в Download/IMA.</string>
     <string name="settings_download_public_title">Сохранять загрузки как обычные файлы</string>
     <string name="setup_account_none_detail">Без аккаунта доступны только каталоги и ваши расширения.</string>
     <string name="setup_account_spotify_detail">Аккаунт, в который вы только что вошли.</string>

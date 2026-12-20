@@ -35,5 +35,5 @@
     <string name="settings_genius_title">Genius</string>
     <string name="settings_genius_detail">Τι σημαίνουν τα τραγούδια και οι σημειώσεις στους στίχους τους, και οι στίχοι του Genius όταν δεν τους έχει άλλη πηγή. Απενεργοποιημένο: τίποτα δεν ζητείται από το Genius.</string>
     <string name="welcome_start">Ας ξεκινήσουμε</string>
-    <string name="setup_account_spotify_next">Μετά συνδέεσαι στη σελίδα του Spotify. Το Revera δεν βλέπει ποτέ τον κωδικό σου.</string>
+    <string name="setup_account_spotify_next">Μετά συνδέεσαι στη σελίδα του Spotify. Το IMA δεν βλέπει ποτέ τον κωδικό σου.</string>
 </resources>

@@ -1450,7 +1450,7 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                 ) {
                     Text(
-                        text = "GitHub (Revera AA)",
+                        text = "GitHub (IMA)",
                         style = com.music.spotui.ui.immersive.Immersive.Body,
                         color = com.music.spotui.ui.immersive.Immersive.Text,
                     )

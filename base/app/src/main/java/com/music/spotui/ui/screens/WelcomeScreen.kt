@@ -93,7 +93,7 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().align(Alignment.Center).padding(bottom = 120.dp),
             ) {
                 Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    painter = painterResource(R.drawable.ic_ima_brand),
                     contentDescription = null,
                     modifier = Modifier
                         .size(120.dp)
@@ -104,7 +104,7 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                             scaleX = s; scaleY = s
                         }
                         .clip(RoundedCornerShape(32.dp))
-                        .background(tone(0xFF181818)),
+                        .background(Color.Black),
                 )
                 Spacer(Modifier.height(28.dp))
                 Text(stringResource(R.string.brand_name), color = AppText, fontFamily = AppSans, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp,
@@ -134,9 +134,9 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                         .pressable(0.96f, onClick = onLogin)
                         .clip(RoundedCornerShape(50))
                         .then(if (focused) Modifier.border(3.dp, Color.White, RoundedCornerShape(50)) else Modifier)
-                        .background(AppAccent),
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF2575FC), Color(0xFF1CD4F5)))),
                 ) {
-                    Text(stringResource(if (choosesAccount) R.string.welcome_start else R.string.welcome_login), color = Color.Black, fontFamily = AppSans,
+                    Text(stringResource(if (choosesAccount) R.string.welcome_start else R.string.welcome_login), color = Color.White, fontFamily = AppSans,
                         fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
                 // Or the whole setup of another device of the user's, by its QR code (same Wi-Fi).
@@ -178,7 +178,7 @@ internal fun Glow(modifier: Modifier = Modifier, alpha: Float = 0.30f) {
     Canvas(modifier) {
         val c = Offset(size.width * (0.5f + 0.12f * sin(phase)), size.height * (0.30f + 0.05f * cos(phase)))
         val r = size.width * 1.05f
-        drawCircle(Brush.radialGradient(listOf(AppAccent.copy(alpha = alpha), Color.Transparent), c, r), r, c)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF2575FC).copy(alpha = alpha), Color(0xFF1CD4F5).copy(alpha = alpha * 0.45f), Color.Transparent), c, r), r, c)
     }
 }
 

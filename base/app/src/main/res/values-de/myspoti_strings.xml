@@ -7,7 +7,7 @@
     <string name="welcome_rotate_clips">mit den offiziellen Videos.</string>
     <string name="welcome_rotate_offline">offline, über Erweiterungen.</string>
     <string name="welcome_login">Mit Spotify anmelden</string>
-    <string name="welcome_privacy">Du meldest dich auf Spotifys eigener Seite an. Revera sieht dein Passwort nie.</string>
+    <string name="welcome_privacy">Du meldest dich auf Spotifys eigener Seite an. IMA sieht dein Passwort nie.</string>
     <string name="remove_from_liked">Aus Lieblingssongs entfernen</string>
     <string name="repeat_on">Wiederholen: an</string>
     <string name="repeat_one">Titel wiederholen</string>
@@ -61,7 +61,7 @@
     <string name="background_playback_title">Wiedergabe im Hintergrund</string>
     <string name="background_playback_on">Akkuoptimierung ist aus: Musik und Spotify Connect laufen weiter, wenn der Bildschirm aus ist.</string>
     <string name="background_playback_off">Schalte die Akkuoptimierung aus, damit Android die App im Hintergrund nicht pausiert.</string>
-    <string name="background_playback_samsung">Samsung kann Revera bei ausgeschaltetem Bildschirm trotzdem in den Ruhezustand versetzen. Füge die App zu „Nie automatisch in den Ruhezustand versetzte Apps“ hinzu: Einstellungen &gt; Akku &gt; Limits für Hintergrundnutzung.</string>
+    <string name="background_playback_samsung">Samsung kann IMA bei ausgeschaltetem Bildschirm trotzdem in den Ruhezustand versetzen. Füge die App zu „Nie automatisch in den Ruhezustand versetzte Apps“ hinzu: Einstellungen &gt; Akku &gt; Limits für Hintergrundnutzung.</string>
     <string name="background_playback_open">App-Einstellungen öffnen</string>
     <plurals name="local_files_count">
         <item quantity="one">%d Titel</item>
@@ -70,7 +70,7 @@
     <string name="local_files_none_subtitle">Auf diesem Gerät wurden keine abspielbaren Audiodateien gefunden. Sobald welche da sind, erscheinen sie hier.</string>
     <string name="downloads_empty_title">Lade herunter, um offline zu hören</string>
     <string name="downloads_empty_subtitle">Tippe im Menü eines Songs auf Herunterladen oder auf den Download-Button eines Albums oder einer Playlist.</string>
-    <string name="downloads_source">Verlustfreies FLAC, gegen die Originalaufnahme geprüft. Bleibt nur in Revera gespeichert.</string>
+    <string name="downloads_source">Verlustfreies FLAC, gegen die Originalaufnahme geprüft. Bleibt nur in IMA gespeichert.</string>
     <string name="downloads_size">%1$s auf diesem Telefon</string>
     <string name="download_unavailable">Keine passende Aufnahme gefunden</string>
     <string name="download_retry">Erneut versuchen</string>
@@ -80,8 +80,8 @@
     <string name="playlist_not_found">Playlist nicht gefunden</string>
     <string name="browse_new_releases">Neuheiten</string>
     <string name="language_auto">Automatisch</string>
-    <string name="language_auto_detail">Die Sprache deines Handys, wenn Revera sie hat (Chinesisch, Deutsch, Englisch, Französisch, Griechisch, Italienisch, Polnisch, Portugiesisch, Russisch, Spanisch), sonst Englisch</string>
-    <string name="language_partial_note">Andere Sprachen: Die Bezeichnungen von Spotify sind übersetzt, die Texte von Revera bleiben auf Englisch.</string>
+    <string name="language_auto_detail">Die Sprache deines Handys, wenn IMA sie hat (Chinesisch, Deutsch, Englisch, Französisch, Griechisch, Italienisch, Polnisch, Portugiesisch, Russisch, Spanisch), sonst Englisch</string>
+    <string name="language_partial_note">Andere Sprachen: Die Bezeichnungen von Spotify sind übersetzt, die Texte von IMA bleiben auf Englisch.</string>
     <string name="restart_player_title">Player neu starten</string>
     <string name="restart_player_detail">Wenn die Musik nicht mehr reagiert: lädt den Spotify-Player neu</string>
     <string name="local_playlist_subtitle">Auf diesem Gerät</string>
@@ -95,22 +95,22 @@
     <string name="playlist_change_refused">Spotify hat die Änderung an dieser Playlist abgelehnt</string>
     <string name="download_kept_by_list">Bleibt heruntergeladen: Eine heruntergeladene Playlist enthält ihn</string>
     <string name="download_kept_by_named">Bleibt heruntergeladen: „%1$s“ ist heruntergeladen und enthält ihn</string>
-    <string name="support_title">Revera unterstützen</string>
-    <string name="support_body">Revera ist kostenlos, werbefrei und wird in meiner Freizeit entwickelt. Wenn es dir gefällt, hilft eine kleine Spende, es am Laufen zu halten.</string>
+    <string name="support_title">IMA unterstützen</string>
+    <string name="support_body">IMA ist kostenlos, werbefrei und wird in meiner Freizeit entwickelt. Wenn es dir gefällt, hilft eine kleine Spende, es am Laufen zu halten.</string>
     <string name="support_scan">Mit dem Handy scannen</string>
     <string name="support_action">Auf Ko-fi unterstützen</string>
     <string name="support_decline">Nein danke</string>
     <string name="support_row_detail">Eine kleine Spende über Ko-fi oder GitHub Sponsors hält die App am Laufen</string>
     <string name="supporter_perks_title">Vorteile für Unterstützer*innen</string>
     <string name="supporter_perks_detail">Akzentfarbe, App-Icon und ein Abzeichen als Dankeschön</string>
-    <string name="supporter_perks_locked">Freigeschaltet durch deine Unterstützung für Revera. Es basiert auf deinem Wort: Nichts wird geprüft.</string>
-    <string name="supporter_i_supported">Ich habe Revera unterstützt</string>
+    <string name="supporter_perks_locked">Freigeschaltet durch deine Unterstützung für IMA. Es basiert auf deinem Wort: Nichts wird geprüft.</string>
+    <string name="supporter_i_supported">Ich habe IMA unterstützt</string>
     <string name="supporter_how">Wie hast du unterstützt?</string>
     <string name="supporter_once">Eine Spende</string>
     <string name="supporter_monthly">Jeden Monat</string>
     <string name="supporter_badge">Unterstützer*in</string>
     <string name="supporter_thanks_title">Danke für deine Unterstützung!</string>
-    <string name="supporter_thanks_body">Wenn dir Revera weiterhin nützt, hilft eine neue kleine Spende, es am Laufen zu halten.</string>
+    <string name="supporter_thanks_body">Wenn dir IMA weiterhin nützt, hilft eine neue kleine Spende, es am Laufen zu halten.</string>
     <string name="support_again">Erneut unterstützen</string>
     <string name="supporter_accent">Akzentfarbe</string>
     <string name="supporter_icon">App-Icon</string>
@@ -133,7 +133,7 @@
     <string name="song_radio_name">%1$s-Radio</string>
     <string name="local_files_find_hint">In Lokale Dateien suchen</string>
     <string name="data_saver_title">Datensparmodus</string>
-    <string name="data_saver_summary">Im mobilen Netz verbraucht Revera keine Daten: Nur heruntergeladene Songs und lokale Dateien werden abgespielt</string>
+    <string name="data_saver_summary">Im mobilen Netz verbraucht IMA keine Daten: Nur heruntergeladene Songs und lokale Dateien werden abgespielt</string>
     <string name="data_saver_blocked">Datensparmodus: Im mobilen Netz werden nur heruntergeladene Songs und lokale Dateien abgespielt</string>
     <string name="new_releases_followed">Von Künstler*innen, denen du folgst</string>
     <string name="new_releases_latest">Neueste Veröffentlichungen</string>
@@ -154,7 +154,7 @@
     <string name="recap_top_tracks">Top-Songs</string>
     <string name="recap_top_artists">Top-Künstler*innen</string>
     <string name="recap_top_albums">Top-Alben</string>
-    <string name="recap_private_note">Zählt alles, was in Revera abgespielt wird (Spotify, Downloads, lokale Dateien). Bleibt auf diesem Telefon und wird nie an Spotify gesendet.</string>
+    <string name="recap_private_note">Zählt alles, was in IMA abgespielt wird (Spotify, Downloads, lokale Dateien). Bleibt auf diesem Telefon und wird nie an Spotify gesendet.</string>
     <string name="recap_detail">Mit deinem Hören, deinen Downloads und lokalen Dateien</string>
     <string name="track_credits">Credits</string>
     <string name="exclude_taste">Aus deinem Musikgeschmack ausschließen</string>
@@ -182,7 +182,7 @@
     <string name="track_sort_artist">Künstler*in</string>
     <string name="track_sort_album">Album</string>
     <string name="track_sort_duration">Dauer</string>
-    <string name="setup_title">Revera einrichten</string>
+    <string name="setup_title">IMA einrichten</string>
     <string name="setup_subtitle">Erlaube, was du willst; du kannst es später in den Telefoneinstellungen ändern.</string>
     <string name="setup_notifications_title">Benachrichtigungen</string>
     <string name="setup_notifications_detail">Steuerung auf dem Sperrbildschirm und in der Benachrichtigungsleiste</string>
@@ -194,7 +194,7 @@
     <string name="setup_battery_detail">Musik läuft weiter, wenn der Bildschirm aus ist</string>
     <string name="setup_enable">Erlauben</string>
     <string name="setup_continue">Weiter</string>
-    <string name="setup_intro_title">So funktioniert Revera</string>
+    <string name="setup_intro_title">So funktioniert IMA</string>
     <string name="setup_intro_subtitle">Drei Dinge, bevor es losgeht.</string>
     <string name="setup_intro_spotify_title">Spotify, ohne Werbung</string>
     <string name="setup_intro_spotify_detail">Dein Konto, deine Playlists und Likes, abgespielt von Spotifys eigenem Webplayer. Kostenlose Konten gehen auch.</string>
@@ -203,7 +203,7 @@
     <string name="setup_intro_ext_title">Erweiterungen, wenn du willst</string>
     <string name="setup_intro_ext_detail">Zusätze aus der Community: andere Audioquellen, Downloads und mehr. Gleich mehr dazu.</string>
     <string name="setup_ext_title">Erweiterungen</string>
-    <string name="setup_ext_subtitle">Revera funktioniert so, wie es ist: es spielt Spotify. Erweiterungen sind optionale Zusätze aus der Community, die mehr können.</string>
+    <string name="setup_ext_subtitle">IMA funktioniert so, wie es ist: es spielt Spotify. Erweiterungen sind optionale Zusätze aus der Community, die mehr können.</string>
     <string name="setup_ext_audio_title">Andere Audioquellen</string>
     <string name="setup_ext_audio_detail">Eine Erweiterung kann deine Songs aus einer anderen Quelle abspielen, in der Qualität, die sie bietet.</string>
     <string name="setup_ext_download_title">Downloads</string>
@@ -211,7 +211,7 @@
     <string name="setup_ext_more_detail">Startseiten-Bereiche, Seiten und Werkzeuge ihrer Autoren.</string>
     <string name="setup_ext_safe_title">Du behältst die Kontrolle</string>
     <string name="setup_ext_safe_detail">Vor der Installation zeigt sie, was sie darf. Für alles Weitere fragt sie erneut, und du kannst sie jederzeit entfernen.</string>
-    <string name="setup_ext_where">Du findest sie unter Einstellungen, Erweiterungen, von GitHub, GitLab und Codeberg. Sie stammen von ihren Autoren, nicht von Revera.</string>
+    <string name="setup_ext_where">Du findest sie unter Einstellungen, Erweiterungen, von GitHub, GitLab und Codeberg. Sie stammen von ihren Autoren, nicht von IMA.</string>
     <string name="setup_ext_browse">Erweiterungen ansehen</string>
     <string name="local_folders_button">Ordner</string>
     <string name="local_folders_title">Ordner</string>
@@ -244,7 +244,7 @@
     <string name="quality_download_hires">FLAC Hi-Res</string>
     <string name="quality_download_hires_detail">24 Bit, wenn verfügbar, Dateien etwa dreimal so groß</string>
     <string name="setup_quality_title">Klangqualität</string>
-    <string name="setup_quality_subtitle">Wähle, wie Revera deine Musik abspielt und speichert. Du kannst es später in den Einstellungen ändern.</string>
+    <string name="setup_quality_subtitle">Wähle, wie IMA deine Musik abspielt und speichert. Du kannst es später in den Einstellungen ändern.</string>
     <string name="downloads_off_toast">Downloads sind aus. Schalte sie in den Einstellungen ein.</string>
     <string name="quality_streaming_high_detail">160 kbit/s</string>
     <string name="quality_download_small">Kleinste</string>
@@ -258,7 +258,7 @@
     <string name="quality_now_unknown">Noch nicht bekannt: Spiele einen Song ab</string>
     <string name="update_downloading">Wird heruntergeladen… %1$d%%</string>
     <string name="update_installing">Wird installiert…</string>
-    <string name="update_needs_permission">Erlaube Revera, Apps zu installieren, um zu aktualisieren, und komm dann hierher zurück.</string>
+    <string name="update_needs_permission">Erlaube IMA, Apps zu installieren, um zu aktualisieren, und komm dann hierher zurück.</string>
     <string name="update_allow">Erlauben</string>
     <string name="update_failed">Das Update ist fehlgeschlagen: %1$s</string>
     <string name="update_retry">Erneut versuchen</string>
@@ -324,9 +324,9 @@
     <string name="share_as_image">Als Bild teilen</string>
     <string name="settings_autoplay_title">Autoplay</string>
     <string name="settings_autoplay_detail">Wenn deine Musik endet, werden ähnliche Songs weitergespielt</string>
-    <string name="myspoti_shuffle_title">Revera-Zufallswiedergabe</string>
+    <string name="myspoti_shuffle_title">IMA-Zufallswiedergabe</string>
     <string name="myspoti_shuffle_detail">Bei aktivierter Zufallswiedergabe spielt eine Playlist, ein Album oder Lieblingssongs jeden Song einmal in zufälliger Reihenfolge, bevor es von vorn beginnt. Aus: Zufallswiedergabe von Spotify. Ein kostenloses Konto behält bei manchen Listen die Zufallswiedergabe von Spotify.</string>
-    <string name="myspoti_shuffle_imposed">Spotify behält für dein Konto bei dieser Liste die eigene Zufallswiedergabe: Die Revera-Zufallswiedergabe ist dafür aus.</string>
+    <string name="myspoti_shuffle_imposed">Spotify behält für dein Konto bei dieser Liste die eigene Zufallswiedergabe: Die IMA-Zufallswiedergabe ist dafür aus.</string>
     <string name="settings_rotation_title">Bildschirmdrehung</string>
     <string name="settings_rotation_portrait">Hochformat</string>
     <string name="settings_rotation_auto">Automatisch</string>
@@ -437,7 +437,7 @@
     <string name="player_forward_15">15 Sekunden vor</string>
     <string name="player_sleep_timer">Schlaftimer</string>
     <string name="settings_keep_playing_title">Nach dem Schließen weiterspielen</string>
-    <string name="settings_keep_playing_detail">Aus: Revera in den letzten Apps schließen stoppt die Musik</string>
+    <string name="settings_keep_playing_detail">Aus: IMA in den letzten Apps schließen stoppt die Musik</string>
     <string name="recommended_songs_from_name">Basierend auf dem Namen dieser Playlist</string>
     <string name="recommended_songs_from_songs">Basierend auf dem Inhalt dieser Playlist</string>
     <string name="recommended_songs_refresh">Aktualisieren</string>
@@ -524,7 +524,7 @@
     <string name="song_unavailable">%1$s ist nicht verfügbar.</string>
     <string name="songs_skipped_by_spotify">Spotify hat immer wieder Titel übersprungen, die es nicht abspielen konnte, daher wurde die Wiedergabe pausiert. Tippe auf Wiedergabe, um es erneut zu versuchen, oder prüfe dein Konto und deine Verbindung.</string>
     <string name="licences_refused_by_spotify">Spotify verweigert auf diesem Konto gerade die Wiedergabe (Audiolizenz abgelehnt), daher wurde die Wiedergabe pausiert. Warte etwas und tippe auf Wiedergabe, um es erneut zu versuchen, und prüfe, ob das Konto in der offiziellen Spotify-App abspielt.</string>
-    <string name="licences_refused_old_widevine">Spotify verweigert die Audiolizenzen dieses Telefons: Sein DRM (Widevine %1$s) ist älter als das, was der Spotify-Webplayer akzeptiert, unabhängig vom Konto, daher wurde die Wiedergabe pausiert. Spotify-Titel können auf diesem Telefon nicht über Revera abgespielt werden; eine Audioquellen-Erweiterung kann sie abspielen.</string>
+    <string name="licences_refused_old_widevine">Spotify verweigert die Audiolizenzen dieses Telefons: Sein DRM (Widevine %1$s) ist älter als das, was der Spotify-Webplayer akzeptiert, unabhängig vom Konto, daher wurde die Wiedergabe pausiert. Spotify-Titel können auf diesem Telefon nicht über IMA abgespielt werden; eine Audioquellen-Erweiterung kann sie abspielen.</string>
     <string name="playlist_leave">Playlist verlassen</string>
     <string name="playlist_leave_confirm">%1$s verlassen? Du bist dann kein Mitwirkender mehr und kannst keine Titel mehr hinzufügen oder entfernen. Um wieder beizutreten, brauchst du einen neuen Einladungslink.</string>
     <string name="playlist_leave_button">Verlassen</string>
@@ -622,7 +622,7 @@
         <item quantity="other">%d Songs werden als Nächstes gespielt</item>
     </plurals>
     <string name="queue_list_none">Keiner dieser Songs kann eingereiht werden</string>
-    <string name="setup_ext_download_detail">Downloads und andere Audioquellen kommen von Erweiterungen. Installiere auf der nächsten Seite eine Community-Erweiterung, um Songs herunterzuladen und offline zu hören. Die Songs bleiben in Revera verschlüsselt.</string>
+    <string name="setup_ext_download_detail">Downloads und andere Audioquellen kommen von Erweiterungen. Installiere auf der nächsten Seite eine Community-Erweiterung, um Songs herunterzuladen und offline zu hören. Die Songs bleiben in IMA verschlüsselt.</string>
     <string name="setup_ext_home">Weiter zur Startseite</string>
     <string name="show_filter_all">Standardreihenfolge</string>
     <string name="show_filter_all_played">Alle Folgen sind gehört.</string>
@@ -642,7 +642,7 @@
     <string name="lan_others">%1$d weitere Geräte in diesem Netzwerk müssen zuerst über die Spotify-App angemeldet werden</string>
     <string name="equalizer_title">Equalizer</string>
     <string name="equalizer_settings_detail">Equalizer, Geschwindigkeit und Überspringen von Stille für Titel aus Erweiterungen, Downloads und lokalen Dateien</string>
-    <string name="equalizer_scope">Funktioniert mit lokalen Dateien, Downloads, Erweiterungen und Spotify, wenn Revera den nativen Player verwendet. Der Spotify-Webplayer und externe Geräte verwenden separate Audiopfade.</string>
+    <string name="equalizer_scope">Funktioniert mit lokalen Dateien, Downloads, Erweiterungen und Spotify, wenn IMA den nativen Player verwendet. Der Spotify-Webplayer und externe Geräte verwenden separate Audiopfade.</string>
     <string name="equalizer_enable">Equalizer verwenden</string>
     <string name="equalizer_enable_detail">Aus oder mit allen Bändern bei 0 dB bleibt der Klang unverändert (ein verlustfreier Stream bleibt verlustfrei).</string>
     <string name="equalizer_preset">Voreinstellung</string>
@@ -698,8 +698,8 @@
     <string name="spatial_detail">Mitte/Seite-Verarbeitung: Was an den Seiten liegt, tritt hervor, was in der Mitte liegt, bleibt, wo es ist. Nur Songs aus Erweiterungen, Downloads und lokalen Dateien: Spotifys eigene Streams werden nicht bearbeitet. Mono-Songs, und aus alles, bleiben unverändert.</string>
     <string name="spatial_width">Breite</string>
     <string name="playlist_reorder_hint">Zieh einen Song an seinem Griff, um ihn zu verschieben</string>
-    <string name="lan_sonos_consent">Um %1$s anzumelden, fragt Spotify einmal nach der Erlaubnis, die seine Desktop-App nutzt. Erlaube sie oder schließe diese Seite. Revera liest nur die Adresse, auf der die Seite endet.</string>
-    <string name="lan_sonos_refused">%1$s braucht eine Spotify-Anmeldung, die Revera nicht bekommen hat. Öffne es einmal mit der Spotify-App und versuche es erneut.</string>
+    <string name="lan_sonos_consent">Um %1$s anzumelden, fragt Spotify einmal nach der Erlaubnis, die seine Desktop-App nutzt. Erlaube sie oder schließe diese Seite. IMA liest nur die Adresse, auf der die Seite endet.</string>
+    <string name="lan_sonos_refused">%1$s braucht eine Spotify-Anmeldung, die IMA nicht bekommen hat. Öffne es einmal mit der Spotify-App und versuche es erneut.</string>
     <string name="lan_sonos_group">%1$s ist mit anderen Lautsprechern gruppiert: Wähle den Hauptlautsprecher der Gruppe oder hebe die Gruppierung in der Sonos-App auf.</string>
     <string name="voice_search">Sprachsuche</string>
     <string name="voice_search_unavailable">Für die Sprachsuche wird die Google-App benötigt</string>
@@ -757,7 +757,7 @@
     <string name="settings_dynamic_color_title">Dynamische Farben (Material You)</string>
     <string name="settings_dynamic_color_detail">Die Akzentfarbe des Looks „Klassisch“ kommt von deinem Hintergrundbild. Der Look „Immersiv“ behält die Farben des laufenden Covers.</string>
     <string name="settings_system_font_title">Systemschriftart</string>
-    <string name="settings_system_font_detail">Zeigt die Texte der App in der Schriftart deines Handys statt in der von Revera</string>
+    <string name="settings_system_font_detail">Zeigt die Texte der App in der Schriftart deines Handys statt in der von IMA</string>
     <string name="settings_download_lyrics_title">Songtexte mit Songs herunterladen</string>
     <string name="settings_download_lyrics_detail">Ein heruntergeladener Song behält seinen Songtext, auch ohne Verbindung</string>
     <string name="settings_section_storage">Speicher</string>
@@ -773,7 +773,7 @@
     <string name="settings_automix_cache_detail">%1$s auf diesem Telefon. Nach dem Leeren werden Songs beim Abspielen erneut analysiert.</string>
     <string name="settings_automix_cache_clear">Leeren</string>
     <string name="settings_automix_intro_title">So funktioniert AutoMix</string>
-    <string name="settings_automix_intro_text">AutoMix mixt die Songs, die Revera selbst abspielt: aus Erweiterungen, Downloads und Dateien auf diesem Telefon. Spotify-Songs laufen im Webplayer von Spotify, dessen Ton die App nie bekommt: Sie werden nur übergeblendet.\n\nJeder Song wird einmal analysiert (Beats, Takte, Tonart). Streams werden im WLAN analysiert, oder über mobile Daten, wenn du es erlaubst; ein nicht rechtzeitig analysierter Song wird übergeblendet.</string>
+    <string name="settings_automix_intro_text">AutoMix mixt die Songs, die IMA selbst abspielt: aus Erweiterungen, Downloads und Dateien auf diesem Telefon. Spotify-Songs laufen im Webplayer von Spotify, dessen Ton die App nie bekommt: Sie werden nur übergeblendet.\n\nJeder Song wird einmal analysiert (Beats, Takte, Tonart). Streams werden im WLAN analysiert, oder über mobile Daten, wenn du es erlaubst; ein nicht rechtzeitig analysierter Song wird übergeblendet.</string>
     <string name="settings_automix_intro_ok">Verstanden</string>
     <string name="automix_reason_spotify">Gerade kein Mix: Spotify-Songs laufen im Webplayer von Spotify und werden nur übergeblendet.</string>
     <string name="automix_reason_cast">Gerade kein Mix: Auf einem Cast-Gerät wechseln die Songs ohne Mix.</string>
@@ -785,7 +785,7 @@
     <string name="notify_releases_channel">Neuerscheinungen</string>
     <string name="notify_release_title">Neu von %1$s</string>
     <string name="settings_release_notify">Benachrichtigungen für Neuerscheinungen</string>
-    <string name="settings_release_notify_detail">Eine Benachrichtigung, wenn ein Künstler, dem du folgst, etwas veröffentlicht; alle paar Stunden geprüft, solange Revera läuft</string>
+    <string name="settings_release_notify_detail">Eine Benachrichtigung, wenn ein Künstler, dem du folgst, etwas veröffentlicht; alle paar Stunden geprüft, solange IMA läuft</string>
     <string name="quality_streaming_very_high">Sehr hoch</string>
     <string name="quality_streaming_very_high_detail">256 kbit/s, nur für Premium-Konten</string>
     <string name="login_help_button">Hilfe</string>
@@ -810,12 +810,12 @@
     <string name="settings_ytm_sync_note">Die Wiedergaben zählt der Webplayer von YouTube Music selbst, ohne Ton. Die YouTube-Music-Apps können ihn nicht steuern.</string>
     <string name="settings_sign_in_close">Schließen</string>
     <string name="connect_after_ad">Wechselt nach der Werbung zu %1$s</string>
-    <string name="app_log_copy">Revera-Logcat kopieren</string>
+    <string name="app_log_copy">IMA-Logcat kopieren</string>
     <string name="app_log_collecting">Protokoll wird erfasst…</string>
     <string name="app_log_copied">Protokoll kopiert</string>
     <string name="app_log_failed">App-Protokoll konnte nicht gelesen werden</string>
-    <string name="community_discord_title">Die Revera-Community</string>
-    <string name="community_discord_message">Revera hat jetzt einen Discord-Server. Bleibe mit uns in Kontakt und erhalte Updates, falls das GitHub-Repository nicht mehr verfügbar ist.</string>
+    <string name="community_discord_title">Die IMA-Community</string>
+    <string name="community_discord_message">IMA hat jetzt einen Discord-Server. Bleibe mit uns in Kontakt und erhalte Updates, falls das GitHub-Repository nicht mehr verfügbar ist.</string>
     <string name="community_discord_open">Discord öffnen</string>
     <string name="community_discord_later">Später</string>
     <string name="community_discord_failed">Discord konnte nicht geöffnet werden</string>

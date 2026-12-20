@@ -150,7 +150,7 @@ internal fun TvSettings(onBlackout: () -> Unit) {
         item("signout") {
             TvSettingsActionRow(
                 title = stringResource(R.string.tv_settings_sign_out),
-                subtitle = "Revera ${BuildConfig.VERSION_NAME}",
+                subtitle = "IMA ${BuildConfig.VERSION_NAME}",
                 value = "",
                 onClick = { SessionActions.logout(Graph.app) },
             )

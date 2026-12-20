@@ -81,7 +81,7 @@
     <string name="local_files_none_subtitle">이 기기에서 재생 가능한 오디오 파일을 찾을 수 없습니다. 일부가 있으면 여기에 표시됩니다.</string>
     <string name="downloads_empty_title">오프라인으로 들으려면 다운로드하세요.</string>
     <string name="downloads_empty_subtitle">노래 메뉴에서 다운로드를 탭하거나 앨범이나 재생목록의 다운로드 버튼을 탭하세요.</string>
-    <string name="downloads_source">다운로드 소스 확장 프로그램에서 원본 녹음과 비교하여 확인하세요. Revera 내부에만 보관됩니다.</string>
+    <string name="downloads_source">다운로드 소스 확장 프로그램에서 원본 녹음과 비교하여 확인하세요. IMA 내부에만 보관됩니다.</string>
     <string name="downloads_size">이 전화기의%1$s</string>
     <string name="downloads_lists">앨범 및 재생목록</string>
     <string name="downloads_singles">곡</string>
@@ -119,7 +119,7 @@
     <string name="playlist_change_refused">Spotify 님이이 재생목록 변경을 거부했습니다.</string>
     <string name="download_kept_by_list">아직 다운로드됨: 다운로드한 재생목록에 보관되어 있음</string>
     <string name="download_kept_by_named">여전히 다운로드됨: “%1$s”가 다운로드되어 유지됩니다.</string>
-    <string name="support_title">Revera 지원</string>
+    <string name="support_title">IMA 지원</string>
     <string name="support_body">Revera는 광고 없이 무료이며 여가 시간에 만들어졌습니다. 즐거우셨다면 작은 기부도 계속 진행하는 데 도움이 됩니다.</string>
     <string name="support_scan">휴대폰으로 스캔하세요</string>
     <string name="support_action">Ko-fi 지원</string>
@@ -200,7 +200,7 @@
     <string name="recap_top_tracks">인기 트랙</string>
     <string name="recap_top_artists">최고의 아티스트</string>
     <string name="recap_top_albums">인기 앨범</string>
-    <string name="recap_private_note">Revera (Spotify, 다운로드, 로컬 파일)에서 재생된 모든 항목을 계산합니다.이 전화에 남아 있으며 Spotify로 전송되지 않습니다.</string>
+    <string name="recap_private_note">IMA (Spotify, 다운로드, 로컬 파일)에서 재생된 모든 항목을 계산합니다.이 전화에 남아 있으며 Spotify로 전송되지 않습니다.</string>
     <string name="recap_detail">듣기, 다운로드 및 로컬 파일이 포함되어 있습니다.</string>
     <string name="track_credits">크레딧</string>
     <string name="exclude_taste">취향 프로필에서 제외</string>
@@ -228,7 +228,7 @@
     <string name="track_sort_artist">아티스트</string>
     <string name="track_sort_album">앨범</string>
     <string name="track_sort_duration">지속</string>
-    <string name="setup_title">Revera 설정</string>
+    <string name="setup_title">IMA 설정</string>
     <string name="setup_subtitle">당신이 원하는 것을 허용하십시오. 나중에 휴대폰 설정에서 변경할 수 있습니다.</string>
     <string name="setup_notifications_title">알림</string>
     <string name="setup_notifications_detail">잠금 화면 및 알림 창의 컨트롤</string>
@@ -240,7 +240,7 @@
     <string name="setup_battery_detail">화면이 꺼진 상태에서도 음악이 계속 재생됩니다.</string>
     <string name="setup_enable">허용하다</string>
     <string name="setup_continue">계속</string>
-    <string name="setup_intro_title">Revera 작동 방식</string>
+    <string name="setup_intro_title">IMA 작동 방식</string>
     <string name="setup_intro_subtitle">시작하기 전에 알아야 할 세 가지.</string>
     <string name="setup_intro_spotify_title">Spotify, 광고 없이</string>
     <string name="setup_intro_spotify_detail">Spotify 웹 플레이어를 통해 내 계정, 재생목록, 좋아요 표시한 곡을 이용할 수 있습니다. 무료 계정도 지원합니다.</string>
@@ -253,7 +253,7 @@
     <string name="setup_ext_audio_title">기타 오디오 소스</string>
     <string name="setup_ext_audio_detail">확장 프로그램은 다른 소스의 노래를 제공하는 품질로 재생할 수 있습니다.</string>
     <string name="setup_ext_download_title">다운로드</string>
-    <string name="setup_ext_download_detail">다운로드 및 기타 오디오 소스는 확장 프로그램에서 제공됩니다. 노래를 다운로드하고 오프라인으로 들으려면 다음 페이지에서 커뮤니티 확장 프로그램을 설치하세요. 노래는 Revera 에서 암호화된 상태로 유지됩니다.</string>
+    <string name="setup_ext_download_detail">다운로드 및 기타 오디오 소스는 확장 프로그램에서 제공됩니다. 노래를 다운로드하고 오프라인으로 들으려면 다음 페이지에서 커뮤니티 확장 프로그램을 설치하세요. 노래는 IMA 에서 암호화된 상태로 유지됩니다.</string>
     <string name="setup_ext_home">홈으로 건너뛰기</string>
     <string name="setup_account_title">음악 계정 선택</string>
     <string name="setup_account_subtitle">선택한 계정의 라이브러리, 재생목록, 추천을 표시합니다. 한 번에 한 계정만 사용할 수 있으며, 설정에서 변경할 수 있습니다.</string>
@@ -418,9 +418,9 @@
     <string name="share_as_image">이미지로 공유</string>
     <string name="settings_autoplay_title">자동재생</string>
     <string name="settings_autoplay_detail">음악이 끝나면 비슷한 노래를 계속 재생하세요</string>
-    <string name="myspoti_shuffle_title">Revera 셔플</string>
+    <string name="myspoti_shuffle_title">IMA 셔플</string>
     <string name="myspoti_shuffle_detail">셔플을 켜면 재생 목록, 앨범 또는 좋아요 표시한 노래가 모든 노래를 무작위 순서로 한 번 재생한 후 다시 시작합니다. 꺼짐: Spotify 의 셔플입니다. 무료 계정은 일부 목록에서 Spotify 의 셔플을 유지할 수 있습니다.</string>
-    <string name="myspoti_shuffle_imposed">Spotify는 귀하의 계정에 대해이 목록에 자체 셔플을 유지합니다. Revera 셔플이 꺼져 있습니다.</string>
+    <string name="myspoti_shuffle_imposed">Spotify는 귀하의 계정에 대해이 목록에 자체 셔플을 유지합니다. IMA 셔플이 꺼져 있습니다.</string>
     <string name="settings_automix_detail">확장 프로그램, 다운로드 및 로컬 파일의 노래 간 DJ 스타일 전환: 각 노래는 한 번 분석되고(비트, 마디, 프레이즈, 키) 베이스 스왑을 통해 비트, 템포 일치, 비트에 따라 다음 노래가 제공됩니다. 비트 매칭이 불가능한 노래는 비트가 잘리거나 페이드됩니다. 스트림은 무제한 네트워크 또는 아래에서 허용하는 경우 모바일 데이터에서 분석됩니다.</string>
     <string name="settings_crossfade_title">크로스페이드</string>
     <string name="settings_crossfade_detail">확장 프로그램, 다운로드 및 로컬 파일의 노래가 겹칩니다. 한 곡의 끝은 페이드 아웃되고 다음 곡은 페이드 인됩니다. Spotify 스트림은 겹칠 수 없습니다(하나의 오디오 스트림). 페이드 아웃 및 인만 가능합니다.</string>
@@ -473,7 +473,7 @@
     <string name="song_unavailable">%1$s를 사용할 수 없습니다.</string>
     <string name="songs_skipped_by_spotify">Spotify가 재생할 수 없는 노래를 계속 건너뛰어 재생이 일시 중지되었습니다. 재생을 탭하여 다시 시도하거나 계정 및 연결을 확인하세요.</string>
     <string name="licences_refused_by_spotify">Spotify가 현재이 계정에서 노래 재생을 거부하고 있어(오디오 라이선스 거부) 재생이 일시 중지되었습니다. 잠시 기다렸다가 재생을 탭하여 다시 시도하고 공식 Spotify 앱에서 계정이 재생되는지 확인하세요.</string>
-    <string name="licences_refused_old_widevine">Spotify는이 휴대폰의 오디오 라이선스를 거부합니다. 계정에 관계없이 해당 DRM(Widevine%1$s)이 Spotify 의 웹 플레이어가 허용하는 것보다 오래되었으므로 재생이 일시 중지되었습니다. Spotify 노래는이 전화기의 Revera 에서 재생할 수 없습니다. 오디오 소스 확장을 통해 재생할 수 있습니다.</string>
+    <string name="licences_refused_old_widevine">Spotify는이 휴대폰의 오디오 라이선스를 거부합니다. 계정에 관계없이 해당 DRM(Widevine%1$s)이 Spotify 의 웹 플레이어가 허용하는 것보다 오래되었으므로 재생이 일시 중지되었습니다. Spotify 노래는이 전화기의 IMA 에서 재생할 수 없습니다. 오디오 소스 확장을 통해 재생할 수 있습니다.</string>
     <string name="spotify_limited">Spotify가 잠시 재생을 제한하고 있습니다. 잠시 후에 다시 시도해 보세요.</string>
     <string name="library_change_undone">Spotify가 변경을 거부했습니다. 라이브러리가 원래대로 돌아왔습니다.</string>
     <string name="blend_title">혼합하다</string>
@@ -783,7 +783,7 @@
     <string name="settings_dynamic_color_title">다이나믹한 컬러(Material You)</string>
     <string name="settings_dynamic_color_detail">클래식 룩의 액센트는 배경화면에서 나옵니다. 몰입형 디자인은 재생 커버의 색상을 유지합니다.</string>
     <string name="settings_system_font_title">시스템 글꼴</string>
-    <string name="settings_system_font_detail">Revera 의 글꼴 대신 휴대전화의 글꼴로 앱 텍스트를 표시합니다.</string>
+    <string name="settings_system_font_detail">IMA 의 글꼴 대신 휴대전화의 글꼴로 앱 텍스트를 표시합니다.</string>
     <string name="settings_download_lyrics_title">노래와 함께 가사 다운로드</string>
     <string name="settings_download_lyrics_detail">다운로드한 노래는 연결 없이도 가사가 그대로 표시됩니다.</string>
     <string name="settings_download_public_title">다운로드를 보이는 파일로 저장</string>
@@ -874,12 +874,12 @@
     <string name="badge_server_save">저장</string>
     <string name="login_copy_error">로그인 오류 복사</string>
     <string name="login_error_copied">오류가 복사되었습니다.</string>
-    <string name="app_log_copy">Revera 로그캣 복사</string>
+    <string name="app_log_copy">IMA 로그캣 복사</string>
     <string name="app_log_collecting">로그 수집 중…</string>
     <string name="app_log_copied">로그가 복사되었습니다.</string>
     <string name="app_log_failed">앱 로그를 읽을 수 없습니다.</string>
-    <string name="community_discord_title">Revera 커뮤니티에 가입하세요</string>
-    <string name="community_discord_message">Revera 에는 이제 Discord 서버가 있습니다. GitHub 저장소를 사용할 수 없게 되면 우리와 연락을 주고받고 업데이트를 찾으세요.</string>
+    <string name="community_discord_title">IMA 커뮤니티에 가입하세요</string>
+    <string name="community_discord_message">IMA 에는 이제 Discord 서버가 있습니다. GitHub 저장소를 사용할 수 없게 되면 우리와 연락을 주고받고 업데이트를 찾으세요.</string>
     <string name="community_discord_open">오픈 디스코드</string>
     <string name="community_discord_later">나중에</string>
     <string name="community_discord_failed">디스코드를 열 수 없습니다</string>

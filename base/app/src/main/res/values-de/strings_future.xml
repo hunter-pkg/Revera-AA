@@ -35,5 +35,5 @@
     <string name="settings_genius_title">Genius</string>
     <string name="settings_genius_detail">Was Songs bedeuten und die Annotationen zu ihren Zeilen, sowie Genius-Songtexte, wenn keine andere Quelle sie hat. Aus: Genius wird nichts gefragt.</string>
     <string name="welcome_start">Los geht\'s</string>
-    <string name="setup_account_spotify_next">Danach meldest du dich auf Spotifys eigener Seite an. Revera sieht dein Passwort nie.</string>
+    <string name="setup_account_spotify_next">Danach meldest du dich auf Spotifys eigener Seite an. IMA sieht dein Passwort nie.</string>
 </resources>

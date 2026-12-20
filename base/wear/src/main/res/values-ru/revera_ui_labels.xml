@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="wear_no_phone">Откройте Revera на телефоне и войдите в аккаунт. Убедитесь, что часы подключены.</string>
+    <string name="wear_no_phone">Откройте IMA на телефоне и войдите в аккаунт. Убедитесь, что часы подключены.</string>
     <string name="wear_loading">Загрузка…</string>
     <string name="wear_nothing_playing">Ничего не воспроизводится</string>
     <string name="wear_library">Моя музыка</string>
