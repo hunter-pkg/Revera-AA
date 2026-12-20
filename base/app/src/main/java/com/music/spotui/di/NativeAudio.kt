@@ -363,7 +363,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
-    private const val NEXT_QUIET_MS = 220L
+    private const val NEXT_QUIET_MS = 150L
     private const val NEXT_BATCH_MAX_MS = 3_500L
 
     private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
@@ -421,6 +421,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                     firstPass = false
                     if (delta == 0) break
                     if (delta > 0) {
+                        SongPlayer.awaitQueueMovesSettled()
                         val from = engine?.now?.value?.uri
                         if ((!SongPlayer.hasSongAfter() || engine?.hasNoPlayingNext() == true) && startNativeSongRadio(from, engine?.now?.value?.contextUri ?: lastPlay?.contextUri)) {
                             continue
@@ -435,7 +436,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                                         e.jumpForward(delta) { forwardQueue(player.queue.value) } ||
                                             run {
                                                 val queue = try {
-                                                    kotlinx.coroutines.withTimeoutOrNull(800L) { player.readQueue() }
+                                                    kotlinx.coroutines.withTimeoutOrNull(350L) { player.readQueue() }
                                                 } catch (e: kotlinx.coroutines.CancellationException) {
                                                     throw e
                                                 } catch (_: Exception) {
@@ -541,11 +542,14 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 if (!stillValid()) return@runCatching
                 SongPlayer.beginRadioTransition(fallbackContextUri ?: e.now.value?.contextUri ?: lastPlay?.contextUri ?: "", seed)
                 log("autoplay (native): starting song radio for $seed")
+                val contextSeed = fallbackContextUri?.takeIf {
+                    (it.startsWith("spotify:playlist:") && !it.startsWith("spotify:playlist:37i9dQZF1E8")) ||
+                        it.startsWith("spotify:album:") ||
+                        it.startsWith("spotify:artist:")
+                }
                 val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                    MyspotiRuntime.spotify.extras.radio(seed)
-                        ?: fallbackContextUri?.takeIf {
-                            it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:")
-                        }?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                    contextSeed?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                        ?: MyspotiRuntime.spotify.extras.radio(seed)
                 } ?: error("radio unavailable")
                 if (!stillValid()) return@runCatching
                 val tracks = kotlinx.coroutines.withTimeout(10_000L) {
@@ -746,7 +750,14 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
             it.refreshAudioFocus()
         }
         stage("audio player created")
-        val e = NativeEngine(logged, NativeTokens(spotify.http), OkHttpWebSockets(MyspotiRuntime.apiHttp), Observed(p), AndroidEnvironment, config, scope)
+        val e = NativeEngine(logged, NativeTokens(spotify.http), OkHttpWebSockets(MyspotiRuntime.apiHttp), Observed(p), AndroidEnvironment, config, scope).apply {
+            suppressPausedWrap = {
+                com.music.spotui.data.preferences.AutoplayPref.on &&
+                    !com.music.spotui.data.DataSaver.active &&
+                    SongPlayer.repeatMode.value == LocalRepeat.OFF
+            }
+            hasPendingSkip = { queuedSteps.get() != 0 }
+        }
         stage("engine created")
         val observers = SupervisorJob(scope.coroutineContext[Job])
         val observerScope = CoroutineScope(scope.coroutineContext + observers)
@@ -890,11 +901,14 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                             if (!stillOnEndedSong()) return@runCatching
                             val ctxUri = ev.contextUri ?: e.now.value?.contextUri ?: lastPlay?.contextUri
                             SongPlayer.beginRadioTransition(ctxUri.orEmpty(), seed)
+                            val contextSeed = ctxUri?.takeIf {
+                                (it.startsWith("spotify:playlist:") && !it.startsWith("spotify:playlist:37i9dQZF1E8")) ||
+                                    it.startsWith("spotify:album:") ||
+                                    it.startsWith("spotify:artist:")
+                            }
                             val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                                spotify.extras.radio(seed)
-                                    ?: ctxUri?.takeIf {
-                                        it.startsWith("spotify:playlist:") || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:")
-                                    }?.let { spotify.extras.radio(it) }
+                                contextSeed?.let { spotify.extras.radio(it) }
+                                    ?: spotify.extras.radio(seed)
                                     ?: error("radio unavailable")
                             }
                             if (!stillOnEndedSong()) return@runCatching

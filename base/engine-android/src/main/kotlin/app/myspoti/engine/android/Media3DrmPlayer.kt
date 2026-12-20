@@ -444,6 +444,7 @@ class Media3DrmPlayer(
         scope.cancel()
         handler.post {
             try {
+                handler.removeCallbacks(ticker)
                 if (::exo.isInitialized) {
                     val toRelease = preloads.values.toList()
                     preloads.clear()
@@ -475,7 +476,9 @@ class Media3DrmPlayer(
                 items.clear()
                 log("player: released")
             } finally {
-                thread?.quitSafely()
+                thread?.let { t ->
+                    if (!handler.postDelayed({ t.quitSafely() }, 250L)) t.quitSafely()
+                }
             }
         }
     }

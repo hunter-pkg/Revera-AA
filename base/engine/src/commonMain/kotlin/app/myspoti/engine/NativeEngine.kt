@@ -101,6 +101,8 @@ class NativeEngine(
 
     private val _now = kotlinx.coroutines.flow.MutableStateFlow<Now?>(null)
     val now: kotlinx.coroutines.flow.StateFlow<Now?> = _now
+    @Volatile var suppressPausedWrap: () -> Boolean = { false }
+    @Volatile var hasPendingSkip: () -> Boolean = { false }
     @Volatile private var episodeSpeed: Double = 1.0
     private var appliedPlayerSpeed: Double = 1.0
 
@@ -705,7 +707,10 @@ class NativeEngine(
             acted = true
         }
         // Options or queue changed around the same track (shuffle, repeat, add to queue).
-        if (!acted) putState(cur, "modify_current_state", cur.lastPosition, cur.lastPosition)
+        if (!acted) {
+            putState(cur, "modify_current_state", cur.lastPosition, cur.lastPosition)
+            refreshPreloadIfChanged(cur)
+        }
     }
 
     private suspend fun setVolume(cmd: TrackPlaybackCommand) {
@@ -835,7 +840,8 @@ class NativeEngine(
             current = playback
             publishNow(playback, position, false, buffering = !paused)
             applySpeedFor(track.metadata.uri, track.contentType)
-            player.load(media, position, !paused, licences.channel())
+            val playNow = !paused && !(reasonStart == "remote" && hasPendingSkip())
+            player.load(media, position, playNow, licences.channel())
             playback
         } finally {
             pending?.cancel()
@@ -1092,7 +1098,7 @@ class NativeEngine(
         val next = resolved?.first
         val nextState = resolved?.second
         val nextTrack = resolved?.third
-        if (next == null || nextState == null || nextTrack == null) {
+        if (next == null || nextState == null || nextTrack == null || (next.paused && !p.wantPaused && suppressPausedWrap())) {
             finalize(p, "trackdone", null, shownPosition, keepMachine = true)
             current = null
             takeLookahead()
@@ -1135,6 +1141,7 @@ class NativeEngine(
         val sm = machine ?: return
         val state = sm.states.firstOrNull { it.id == p.stateId } ?: return
         val resolved = nextAfter(sm, state, p.track) ?: return
+        if (resolved.first.paused && suppressPausedWrap()) return
         val track = resolved.third.takeIf {
             it.contentType != "AD" && (state.options?.repeatingTrack == true || resolved.second.trackProvider == "queue" || !isDuplicateRelease(p.track, it))
         } ?: return
@@ -1164,6 +1171,25 @@ class NativeEngine(
                 }
             }
         }
+    }
+
+    private fun refreshPreloadIfChanged(p: Playback) {
+        if (!p.preloaded) return
+        val sm = machine ?: return
+        val state = sm.states.getOrNull(stateIndex)?.takeIf { it.id == p.stateId }
+            ?: sm.states.firstOrNull { it.id == p.stateId }
+            ?: return
+        val resolved = nextAfter(sm, state, p.track)
+        if (resolved == null || (resolved.first.paused && suppressPausedWrap())) {
+            takeLookahead()
+            p.preloaded = false
+            return
+        }
+        val nextFile = Resolver.chooseFile(resolved.third, formatFilter, lowestQuality) ?: return
+        if (lookahead?.fileId == nextFile.fileId) return
+        takeLookahead()
+        p.preloaded = false
+        preloadNext(p)
     }
 
     // ---------------------------------------------------------------- sending

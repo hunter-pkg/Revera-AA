@@ -137,6 +137,7 @@ private fun LazyItemScope.queueMotion(): Modifier =
 @Composable
 fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues()) {
     val queue by SongPlayer.engineQueue
+    val queueReportSeq by SongPlayer.queueReportSeq
     val song = Graph.currentSongState
     val shuffle = song.shuffle.value
     val repeatMode = SongPlayer.repeatMode.value
@@ -148,14 +149,18 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
     // Rows just dragged, shown in their new order until the queue reports exactly that order (or
     // PENDING_ORDER_MS passes): the reports in between are of the queue before the move.
     var pending by remember { mutableStateOf<QueueDragMath.Pending<QRow>?>(null) }
+    var pendingBaseSeq by remember { mutableStateOf(0) }
+    var pendingNeedsReport by remember { mutableStateOf(false) }
+    var pendingStartUri by remember { mutableStateOf<String?>(null) }
     var settling by remember { mutableStateOf(false) }
     fun endPending(p: QueueDragMath.Pending<QRow>, why: String) {
         if (pending !== p) return
-        pending = null; settling = false
+        pending = null; settling = false; pendingNeedsReport = false; pendingStartUri = null
         AppLog.d("queue order: dropped ($why)")
     }
-    LaunchedEffect(queue, pending) {
+    LaunchedEffect(queue, queueReportSeq, pending) {
         val p = pending ?: return@LaunchedEffect
+        if (pendingNeedsReport && queueReportSeq <= pendingBaseSeq && queue.current?.url == pendingStartUri) return@LaunchedEffect
         val now = SystemClock.elapsedRealtime()
         when (val v = p.report(queue.queued.map { it.uri }, queue.nextUp.map { it.uri }, queue.current?.url, now)) {
             QueueDragMath.Verdict.Keep -> {}
@@ -308,6 +313,9 @@ fun ImmersiveQueuePanel(modifier: Modifier = Modifier, contentPadding: PaddingVa
         }
         val queuedNew = QueueDragMath.queuedPart(after, HEADING_NEXT).mapNotNull { known[it]?.copy(queued = true) }
         val nextNew = QueueDragMath.nextPart(after, HEADING_NEXT).mapNotNull { known[it]?.copy(queued = false) }
+        pendingBaseSeq = queueReportSeq
+        pendingNeedsReport = row.item.provider.isEmpty()
+        pendingStartUri = queue.current?.url
         pending = QueueDragMath.Pending(
             queuedNew, nextNew,
             QueueDragMath.queuedPart(start, HEADING_NEXT).mapNotNull { known[it]?.item?.uri },

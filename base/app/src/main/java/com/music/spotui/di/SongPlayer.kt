@@ -262,6 +262,8 @@ object SongPlayer {
     private val _nowPlaying = mutableStateOf(NowPlaying())
     val nowPlaying: State<NowPlaying> get() = _nowPlaying
     val engineQueue: State<EngineQueue> get() = _queue
+    private val _queueReportSeq = mutableStateOf(0)
+    val queueReportSeq: State<Int> get() = _queueReportSeq
     /** The rows the car's queue was last given, after the current song: the row with id n is carQueue[n - 1]. */
     private const val CONTEXT_FALLBACK_PROVIDER = "context_fallback"
     private var carQueue: List<QueueItem> = emptyList()
@@ -469,8 +471,9 @@ object SongPlayer {
                     false -> {
                         wasOffline = true
                         offlineRecoveryJob?.cancel()
+                        val nativeActive = NativeAudio.on && NativeAudio.now.value?.let { it.playing || it.buffering } == true
                         if (!useRemoteVolume && !LocalPlayer.active.value && !YtmWebPlayback.active &&
-                            (playing || isBuffering || NativeAudio.holdsPlayback)) {
+                            (playing || isBuffering || nativeActive)) {
                             onOfflineAudioDropped(_nowPlaying.value.uri, _nowPlaying.value.contextUri.ifBlank { null }, getCurrentPosition())
                             if (NativeAudio.on) NativeAudio.pauseForOffline()
                         }
@@ -1021,6 +1024,7 @@ object SongPlayer {
     /** The autoplay item already paused on, so it is paused once, not on every state. */
     private var autoplayHandledUri = ""
     private var webAutoplayJob: kotlinx.coroutines.Job? = null
+    private var lyricsPrefetchJob: kotlinx.coroutines.Job? = null
     private var webAutoplaySeq = 0L
     private var webAutoplaySeed = ""
     private var webAutoplayAt = 0L
@@ -1050,10 +1054,14 @@ object SongPlayer {
         AppLog.d("web autoplay: starting song radio for $seedUri (fromNext=$fromNext)")
         webAutoplayJob = scope.launch {
             try {
+                val contextSeed = fallbackContextUri.takeIf {
+                    (it.startsWith("spotify:playlist:") && !it.startsWith("spotify:playlist:37i9dQZF1E8")) ||
+                        it.startsWith("spotify:album:") ||
+                        it.startsWith("spotify:artist:")
+                }
                 val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                    MyspotiRuntime.spotify.extras.radio(seedUri)
-                        ?: fallbackContextUri.takeIf { it.startsWith("spotify:playlist:") }
-                            ?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                    contextSeed?.let { MyspotiRuntime.spotify.extras.radio(it) }
+                        ?: MyspotiRuntime.spotify.extras.radio(seedUri)
                 } ?: error("radio unavailable")
                 val tracks = kotlinx.coroutines.withTimeout(10_000L) {
                     MyspotiRuntime.spotify.playlists.tracks(radio, 0, 30).items
@@ -1117,7 +1125,7 @@ object SongPlayer {
         if (radioGuardNow < radioTransitionUntil && (radioTransitionCtx.isNotBlank() || radioTransitionSeed.isNotBlank())) {
             val sameOldCtx = radioTransitionCtx.isNotBlank() && s.contextUri == radioTransitionCtx
             val sameOldSeed = radioTransitionSeed.isNotBlank() && uri == radioTransitionSeed
-            if (sameOldCtx || sameOldSeed) return
+            if (sameOldSeed || (sameOldCtx && s.isPaused)) return
             if (uri.startsWith(SPOTIFY_TRACK_PREFIX)) {
                 radioTransitionUntil = 0L
                 radioTransitionCtx = ""
@@ -1371,10 +1379,21 @@ object SongPlayer {
         if (clipsShown && !isBuffering && playing && mv.inForeground && (mv.wantVideo || mv.hasPlayerScreen) && song.spotifyTrackId.isNotBlank())
             com.music.spotui.video.MusicVideoController.prepare(song.spotifyTrackId, song.title, song.singer, durationMs)
         val lookups = app.myspoti.power.EnergySettings.state.value.policy.allowBackgroundLookups
-        // Lyrics are warmed in the background too (the next song's are there when it starts), but not on a metered network.
+        // Delay background lyrics prefetch briefly so rapid skips do not spam lyrics providers.
+        if (trackChanged) lyricsPrefetchJob?.cancel()
         if (!isBuffering && playing && lookups && (mv.inForeground || !com.music.spotui.data.DataSaver.metered)) {
-            // The next song's once the playing one's are found: an extension answers one call at a time.
-            com.music.spotui.data.api.LyricsApi.prefetch(lyricsTrack(song), then = _nowPlaying.value.next?.let { lyricsTrack(it) })
+            if (trackChanged || lyricsPrefetchJob?.isActive != true) {
+                val targetUri = uri
+                val trackForLyrics = lyricsTrack(song)
+                val nextForLyrics = _nowPlaying.value.next?.let { lyricsTrack(it) }
+                lyricsPrefetchJob?.cancel()
+                lyricsPrefetchJob = scope.launch {
+                    kotlinx.coroutines.delay(1_200L)
+                    if (_nowPlaying.value.uri == targetUri && playing && !isBuffering) {
+                        com.music.spotui.data.api.LyricsApi.prefetch(trackForLyrics, then = nextForLyrics)
+                    }
+                }
+            }
         }
         if (!isBuffering && playing && mv.inForeground && lookups) {
             // The next song's clip is looked up now, so its button is there when it starts. The
@@ -1511,6 +1530,7 @@ object SongPlayer {
             queued = queuedItems,
             nextUp = nextUpItems,
         )
+        _queueReportSeq.value = _queueReportSeq.value + 1
         saveSpotifyQueue()
         scheduleCarQueuePublish()
     }
@@ -4717,6 +4737,18 @@ object SongPlayer {
      * before the moves is ignored.
      */
     private val queueMovesInFlight = java.util.concurrent.atomic.AtomicInteger()
+    private val queueMovesFlow = kotlinx.coroutines.flow.MutableStateFlow(0)
+    @Volatile private var lastQueueMoveDoneAt = 0L
+
+    internal suspend fun awaitQueueMovesSettled(timeoutMs: Long = 2_500L) {
+        if (queueMovesFlow.value > 0) {
+            kotlinx.coroutines.withTimeoutOrNull(timeoutMs) { queueMovesFlow.first { it == 0 } }
+        }
+        val sinceDone = SystemClock.elapsedRealtime() - lastQueueMoveDoneAt
+        if (lastQueueMoveDoneAt > 0L && sinceDone in 0L..299L) {
+            kotlinx.coroutines.delay(300L - sinceDone)
+        }
+    }
     private val staleOrders = java.util.Collections.synchronizedSet(HashSet<Pair<List<String>, List<String>>>())
     @Volatile private var staleUntil = 0L
     private const val STALE_MS = 1_500L
@@ -4735,13 +4767,16 @@ object SongPlayer {
 
     /** A move of a Spotify queue row, run as [queueCommand]; see [queueMovesInFlight]. */
     private fun queueMove(block: suspend () -> Unit) {
-        queueMovesInFlight.incrementAndGet()
+        queueMovesFlow.value = queueMovesInFlight.incrementAndGet()
         queueCommand {
             try {
                 block()
             } finally {
-                if (queueMovesInFlight.decrementAndGet() == 0) {
-                    staleUntil = SystemClock.elapsedRealtime() + STALE_MS
+                val left = queueMovesInFlight.decrementAndGet()
+                queueMovesFlow.value = left
+                if (left == 0) {
+                    lastQueueMoveDoneAt = SystemClock.elapsedRealtime()
+                    staleUntil = lastQueueMoveDoneAt + STALE_MS
                     api.player.queue.value?.let { staleOrders -= order(it) }
                     main.post { if (acceptsSessionUpdates()) applyQueue(api.player.queue.value ?: apiQueue) }
                 }
@@ -4830,6 +4865,7 @@ object SongPlayer {
             return
         }
         queueMove {
+            val startUri = _nowPlaying.value.uri
             val a = liveItem(item) ?: return@queueMove
             val existingQueued = apiQueue?.queued.orEmpty()
             val first = existingQueued.firstOrNull()
@@ -4837,6 +4873,7 @@ object SongPlayer {
             val existingUriCount = existingQueued.count { it.uri == a.uri }
             api.player.removeFromQueue(listOf(a))
             awaitQueue { q -> q.nextUp.none { it.uid == a.uid } }
+            if (startUri.isNotBlank() && _nowPlaying.value.uri != startUri) return@queueMove
             api.player.addToQueue(listOf(a.uri))
             val added = awaitQueue { q ->
                 q.queued.any { it.uri == a.uri && (it.uid.isNullOrBlank() || it.uid !in existingUids) } ||
@@ -4845,10 +4882,9 @@ object SongPlayer {
                 list.lastOrNull { it.uri == a.uri && (it.uid.isNullOrBlank() || it.uid !in existingUids) }
                     ?: list.lastOrNull { it.uri == a.uri }
             } ?: return@queueMove
-            // Queued at the end: moved to the place it was dropped (the front when no target).
+            if (startUri.isNotBlank() && _nowPlaying.value.uri != startUri) return@queueMove
             val t = target?.let(::apiItem) ?: first?.takeIf { it.uid != added.uid } ?: return@queueMove
             val placeAfter = if (target == null) false else after
-            // Already there (dropped last in the queue): nothing to move.
             if (api.player.queue.value?.let { placedItem(it, added, t, placeAfter) } == true) return@queueMove
             api.player.moveInQueue(added, t, placeAfter)
             awaitQueue { placedItem(it, added, t, placeAfter) }
