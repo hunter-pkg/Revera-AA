@@ -134,7 +134,7 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                         .pressable(0.96f, onClick = onLogin)
                         .clip(RoundedCornerShape(50))
                         .then(if (focused) Modifier.border(3.dp, Color.White, RoundedCornerShape(50)) else Modifier)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF2575FC), Color(0xFF1CD4F5)))),
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF9B2FFF), Color(0xFFFF3B6B), Color(0xFFFF8C1A)))),
                 ) {
                     Text(stringResource(if (choosesAccount) R.string.welcome_start else R.string.welcome_login), color = Color.White, fontFamily = AppSans,
                         fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -178,7 +178,7 @@ internal fun Glow(modifier: Modifier = Modifier, alpha: Float = 0.30f) {
     Canvas(modifier) {
         val c = Offset(size.width * (0.5f + 0.12f * sin(phase)), size.height * (0.30f + 0.05f * cos(phase)))
         val r = size.width * 1.05f
-        drawCircle(Brush.radialGradient(listOf(Color(0xFF2575FC).copy(alpha = alpha), Color(0xFF1CD4F5).copy(alpha = alpha * 0.45f), Color.Transparent), c, r), r, c)
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF9B2FFF).copy(alpha = alpha), Color(0xFFFF3B6B).copy(alpha = alpha * 0.55f), Color(0xFFFF8C1A).copy(alpha = alpha * 0.25f), Color.Transparent), c, r), r, c)
     }
 }
 

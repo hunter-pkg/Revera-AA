@@ -240,7 +240,7 @@ private fun AccountStep(onNext: () -> Unit, beforeSignIn: Boolean = false) {
             signingIn = true
         } else onNext()
     }
-    val accent = if (isImmersive()) Immersive.Accent else Color(0xFF2575FC)
+    val accent = if (isImmersive()) Immersive.Accent else Color(0xFFFF3B6B)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -309,7 +309,7 @@ private fun StepDots(count: Int, current: Int, modifier: Modifier = Modifier) {
         for (i in 0 until count) {
             val reduce = com.music.spotui.ui.look.rememberReduceMotion()
             val w by animateDpAsState(if (i == current) 22.dp else 8.dp, if (reduce) snap() else tween(350), label = "dot")
-            val on = if (isImmersive()) Color.White else Color(0xFF1CD4F5)
+            val on = if (isImmersive()) Color.White else Color(0xFFFF8C1A)
             val c by animateColorAsState(if (i == current) on else AppText.copy(alpha = 0.25f), if (reduce) snap() else tween(350), label = "dotColor")
             Box(Modifier.height(6.dp).width(w).clip(RoundedCornerShape(50)).background(c))
         }
@@ -454,7 +454,7 @@ private fun SetupButton(text: String, onClick: () -> Unit, modifier: Modifier = 
     Button(
         onClick = onClick,
         shape = if (immersive) Immersive.Button else ButtonDefaults.shape,
-        colors = ButtonDefaults.buttonColors(containerColor = if (immersive) Color.White else Color(0xFF2575FC), contentColor = if (immersive) Color.Black else Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = if (immersive) Color.White else Color(0xFFFF3B6B), contentColor = if (immersive) Color.Black else Color.White),
         modifier = modifier,
     ) {
         Text(text, fontFamily = if (immersive) com.music.spotui.ui.look.ImmersiveSans else null, fontSize = 16.sp,
@@ -480,7 +480,7 @@ private fun Modifier.setupCard(): Modifier =
 @Composable
 private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, detail: String, modifier: Modifier = Modifier) {
     val immersive = isImmersive()
-    val accent = if (immersive) Immersive.Accent else Color(0xFF2575FC)
+    val accent = if (immersive) Immersive.Accent else Color(0xFFFF3B6B)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.setupCard().padding(16.dp),
@@ -498,7 +498,7 @@ private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title
 
 @Composable
 private fun SetupRow(title: String, detail: String, on: Boolean, modifier: Modifier = Modifier, onEnable: () -> Unit) {
-    val accent = if (isImmersive()) Immersive.Accent else Color(0xFF2575FC)
+    val accent = if (isImmersive()) Immersive.Accent else Color(0xFFFF3B6B)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.setupCard().padding(16.dp),
