@@ -1054,30 +1054,20 @@ object SongPlayer {
         AppLog.d("web autoplay: starting song radio for $seedUri (fromNext=$fromNext)")
         webAutoplayJob = scope.launch {
             try {
-                val contextSeed = fallbackContextUri.takeIf {
-                    (it.startsWith("spotify:playlist:") && !it.startsWith("spotify:playlist:37i9dQZF1E8")) ||
-                        it.startsWith("spotify:album:") ||
-                        it.startsWith("spotify:artist:")
+                val ctx = fallbackContextUri.takeIf { (it.startsWith("spotify:playlist:") && !it.startsWith("spotify:playlist:37i9dQZF1E8")) || it.startsWith("spotify:album:") || it.startsWith("spotify:artist:") }
+                suspend fun pick(target: String): Pair<String, String>? {
+                    val uri = kotlinx.coroutines.withTimeout(10_000L) { MyspotiRuntime.spotify.extras.radio(target) }?.takeIf { it.startsWith("spotify:playlist:") } ?: return null
+                    val first = kotlinx.coroutines.withTimeout(10_000L) { MyspotiRuntime.spotify.playlists.tracks(uri, 0, 30).items }.firstOrNull { it.uri != seedUri && it.uri.startsWith(SPOTIFY_TRACK_PREFIX) } ?: return null
+                    return uri to first.uri
                 }
-                val radio = kotlinx.coroutines.withTimeout(10_000L) {
-                    contextSeed?.let { MyspotiRuntime.spotify.extras.radio(it) }
-                        ?: MyspotiRuntime.spotify.extras.radio(seedUri)
-                } ?: error("radio unavailable")
-                val tracks = kotlinx.coroutines.withTimeout(10_000L) {
-                    MyspotiRuntime.spotify.playlists.tracks(radio, 0, 30).items
-                }.filter { it.uri != seedUri && it.uri.startsWith(SPOTIFY_TRACK_PREFIX) }
-                val first = tracks.firstOrNull() ?: error("radio returned no next song")
+                val (radio, firstUri) = ctx?.let { runCatching { pick(it) }.getOrNull() } ?: pick(seedUri) ?: error("radio unavailable")
                 main.post {
                     if (webAutoplaySeq != seq) return@post
-                    if (!com.music.spotui.data.preferences.AutoplayPref.on ||
-                        LocalPlayer.active.value || YtmWebPlayback.active || _activeDevice.value != null) {
-                        bufferingState.value = false
-                        return@post
-                    }
+                    if (!com.music.spotui.data.preferences.AutoplayPref.on || LocalPlayer.active.value || YtmWebPlayback.active || _activeDevice.value != null) { bufferingState.value = false; return@post }
                     if (!fromNext && playing) return@post
-                    AppLog.d("web autoplay: playing ${first.uri} in $radio")
+                    AppLog.d("web autoplay: playing $firstUri in $radio")
                     populateCarQueueForPlaylist(radio)
-                    playSong(first.uri, contextUri = radio, askExtensions = false)
+                    playSong(firstUri, contextUri = radio, askExtensions = false)
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -1125,7 +1115,8 @@ object SongPlayer {
         if (radioGuardNow < radioTransitionUntil && (radioTransitionCtx.isNotBlank() || radioTransitionSeed.isNotBlank())) {
             val sameOldCtx = radioTransitionCtx.isNotBlank() && s.contextUri == radioTransitionCtx
             val sameOldSeed = radioTransitionSeed.isNotBlank() && uri == radioTransitionSeed
-            if (sameOldSeed || (sameOldCtx && s.isPaused)) return
+            val endingSeed = sameOldSeed && (s.isPaused || (durationMs > 5_000L && s.positionAt(System.currentTimeMillis()) >= durationMs - 5_000L))
+            if (endingSeed || (sameOldCtx && s.isPaused)) return
             if (uri.startsWith(SPOTIFY_TRACK_PREFIX)) {
                 radioTransitionUntil = 0L
                 radioTransitionCtx = ""
@@ -1518,7 +1509,7 @@ object SongPlayer {
         val nextUpItems = items(q.nextUp)
         val curQ = q.current?.uri.orEmpty()
         if (curQ.startsWith(SPOTIFY_TRACK_PREFIX)) {
-            if (queuedItems.isEmpty() && nextUpItems.isEmpty()) {
+            if (queuedItems.isEmpty() && nextUpItems.isEmpty() && !(NativeAudio.on && NativeAudio.holdsPlayback && !NativeAudio.isAtEndOfContext())) {
                 lastPlayableTailUri = curQ
                 lastPlayableTailCtx = currentContextUri
             } else if (curQ == lastPlayableTailUri) {
@@ -3245,7 +3236,7 @@ object SongPlayer {
             skipSentAt = now
             positionMs = 0L
             positionAt = now
-            if ((if (NativeAudio.holdsPlayback) NativeAudio.isAtEndOfContext() else (!hasUpcomingPlayable() && !hasSongAfter())) &&
+            if (NativeAudio.holdsPlayback && NativeAudio.isAtEndOfContext() &&
                 com.music.spotui.data.preferences.AutoplayPref.on &&
                 !com.music.spotui.data.DataSaver.active &&
                 _repeatMode.value == LocalRepeat.OFF &&
@@ -4867,12 +4858,24 @@ object SongPlayer {
         queueMove {
             val startUri = _nowPlaying.value.uri
             val a = liveItem(item) ?: return@queueMove
-            val existingQueued = apiQueue?.queued.orEmpty()
+            val curQ = api.player.queue.value ?: apiQueue
+            val existingQueued = curQ?.queued.orEmpty()
             val first = existingQueued.firstOrNull()
+            if (existingQueued.any { if (!a.uid.isNullOrBlank()) it.uid == a.uid else it.uri == a.uri }) {
+                val all = curQ?.let { it.queued + it.nextUp }.orEmpty()
+                val t = target?.let { ti -> all.firstOrNull { it.uri == ti.uri && (ti.uid.isBlank() || it.uid == ti.uid) } ?: all.firstOrNull { it.uri == ti.uri } } ?: first?.takeIf { it.uid != a.uid } ?: return@queueMove
+                if (t.uri == a.uri && t.uid == a.uid) return@queueMove
+                val placeAfter = if (target == null) false else after
+                if (api.player.queue.value?.let { placedItem(it, a, t, placeAfter) } == true) return@queueMove
+                api.player.moveInQueue(a, t, placeAfter)
+                awaitQueue { placedItem(it, a, t, placeAfter) }
+                return@queueMove
+            }
             val existingUids = existingQueued.mapNotNull { it.uid?.takeIf(String::isNotBlank) }.toSet()
             val existingUriCount = existingQueued.count { it.uri == a.uri }
+            val beforeNext = curQ?.nextUp?.count { it.uri == a.uri } ?: 0
             api.player.removeFromQueue(listOf(a))
-            awaitQueue { q -> q.nextUp.none { it.uid == a.uid } }
+            awaitQueue { q -> if (!a.uid.isNullOrBlank()) (q.queued + q.nextUp).none { it.uid == a.uid } else q.nextUp.count { it.uri == a.uri } < beforeNext }
             if (startUri.isNotBlank() && _nowPlaying.value.uri != startUri) return@queueMove
             api.player.addToQueue(listOf(a.uri))
             val added = awaitQueue { q ->

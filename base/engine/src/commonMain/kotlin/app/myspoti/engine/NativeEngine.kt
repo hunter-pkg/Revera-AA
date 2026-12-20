@@ -103,6 +103,10 @@ class NativeEngine(
     val now: kotlinx.coroutines.flow.StateFlow<Now?> = _now
     @Volatile var suppressPausedWrap: () -> Boolean = { false }
     @Volatile var hasPendingSkip: () -> Boolean = { false }
+    private val waitingSkips = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private fun adjustWaitingSkips(delta: Int) {
+        while (true) { val c = waitingSkips.value; if (waitingSkips.compareAndSet(c, (c + delta).coerceAtLeast(0))) return }
+    }
     @Volatile private var episodeSpeed: Double = 1.0
     private var appliedPlayerSpeed: Double = 1.0
 
@@ -530,7 +534,16 @@ class NativeEngine(
         fields: JsonObject = JsonObject(emptyMap()),
         select: (() -> JsonObject?)? = null,
     ): Boolean {
-        commandLock.lock()
+        val isSkip = endpoint == "skip_next" || endpoint == "skip_prev"
+        if (isSkip) adjustWaitingSkips(1)
+        try {
+            try { commandLock.lock() } finally { if (isSkip) adjustWaitingSkips(-1) }
+        } catch (t: Throwable) {
+            if (isSkip && waitingSkips.value == 0 && !hasPendingSkip()) {
+                withContext(NonCancellable) { lock.withLock { current?.takeIf { !it.wantPaused && !it.playing }?.let { player.resume() } } }
+            }
+            throw t
+        }
         var sent: SentCommand? = null
         try {
             val id = env.randomHex(32)
@@ -576,6 +589,7 @@ class NativeEngine(
                     lock.withLock {
                         pendingCommands.remove(failed)
                         releaseCommandLockLocked(failed)
+                        if (isSkip && waitingSkips.value == 0 && !hasPendingSkip()) current?.takeIf { !it.wantPaused && !it.playing }?.let { player.resume() }
                     }
                 }
             } else {
@@ -840,7 +854,7 @@ class NativeEngine(
             current = playback
             publishNow(playback, position, false, buffering = !paused)
             applySpeedFor(track.metadata.uri, track.contentType)
-            val playNow = !paused && !(reasonStart == "remote" && hasPendingSkip())
+            val playNow = !paused && !(reasonStart == "remote" && (hasPendingSkip() || waitingSkips.value > 0))
             player.load(media, position, playNow, licences.channel())
             playback
         } finally {

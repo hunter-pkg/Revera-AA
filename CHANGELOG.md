@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.8
+• Bug fixes and performance improvements.
+
 ## 1.1.7
 • Offline recovery: Fixed playback automatically starting after Airplane Mode or network drops when music was already paused.
 • Rapid skips & lyrics: Suppressed intermediate track audio during fast skip bursts, tightened skip settling, debounced background lyrics prefetch, and cooled down failing 401/403 lyrics providers.
