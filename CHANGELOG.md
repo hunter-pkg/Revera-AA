@@ -29,10 +29,10 @@
 • Stability: Cleaned up ExoPlayer release thread teardown and removed the unused ONNX Runtime telemetry initializer on startup.
 
 ## 1.1.6
-• Morphe updates: Detects Morphe-patched installs and adds Open Morphe and Download APK actions in the update prompt to protect your Spotify icon and login.
-• Performance: Faster song startup and rebuffer recovery by deferring non-critical like checks, Connect device scans, and uncached notification cover decoding off the initial audio burst.
-• Playback & TV: Hardware volume buttons always control media volume, Android TV adds Audio Sources priority settings with smoother seek and lower memory usage, and Spotify Connect ad-mute restores reliably.
-• Stability & Security: Hardened Blend/playlist cache sync, YouTube Music sign-out cleanup, offline key protection, and network security checks.
+• Morphe updates: Detects Morphe patched installs and adds Open Morphe and Download APK actions in the update prompt to protect your Spotify icon and login.
+• Performance: Faster song startup and rebuffer recovery by deferring non critical like checks, Connect device scans, and uncached notification cover decoding off the initial audio burst.
+• Playback & TV: Hardware volume buttons always control media volume, Android TV adds Audio Sources priority settings with smoother seek and lower memory usage, and Spotify Connect ad mute restores reliably.
+• Stability & Security: Hardened Blend/playlist cache sync, YouTube Music sign out cleanup, offline key protection, and network security checks.
 
 ## 1.1.5
 • Fixed Android Auto Queue: Switching playlists or asking Gemini for a Daylist now clears the old list and shows the right upcoming songs right away, even when your phone stays locked.
@@ -44,7 +44,7 @@
 • Performance: Removed delay on Next and Previous taps and made automatic track transitions start immediately.
 
 ## 1.1.3
-• Bug fix: Updated the installed app display name to Revera-AA.
+• Bug fix: Updated the installed app display name to IMA.
 • Bug fix: Fixed update checks on startup and re-shows skipped updates every time the app is opened.
 
 ## 1.1.2
@@ -69,8 +69,8 @@
 
 ## 1.0.16
 
-* Updated app display name to **Revera-AA** to distinguish it clearly from official Revera.
-* Updated launcher icon with the new Revera-AA Android Auto badge.
+* Updated app display name to **IMA** to distinguish it clearly from official Revera.
+* Updated launcher icon with the new IMA Android Auto badge.
 
 ## 1.0.15
 * **In App Updater Repository Update:** Updated the built in GitHub Releases updater and verification checks to `hunter-pkg/Revera-AA` so future releases prompt automatically inside the app.
@@ -109,8 +109,8 @@
 
 ## 1.0.9
 
-- **Spotify code sign-in**: send and confirm email-code requests through a dedicated transport while retaining the embedded sign-in page and its session cookies.
-- **Verification note**: code delivery was verified; full sign-in and session retention remain pending confirmation.
+- **Spotify code sign in**: send and confirm email-code requests through a dedicated transport while retaining the embedded sign in page and its session cookies.
+- **Verification note**: code delivery was verified; full sign in and session retention remain pending confirmation.
 
 
 ## 1.0.8
@@ -119,7 +119,7 @@
 
 ## 1.0.7
 
-- **Lyrics appearance**: choose text size (70–140%) and a pastel text colour in Lyrics settings in either layout, with an Automatic option to restore the original colours.
+- **Lyrics appearance**: choose text size (70 140%) and a pastel text colour in Lyrics settings in either layout, with an Automatic option to restore the original colours.
 - **Home recommendations**: choose Spotify, YouTube Music or both without changing the playback source. YouTube Music uses the connected session for its home shelves.
 
 - **Search**: replacing a query while typing no longer treats the cancelled request as a failed search.
@@ -161,7 +161,7 @@
 - **Multi-line lyrics preview**: in Lyrics settings, choose whether the Immersive player scrolls 1, 2 (current + next), or 3 (previous + current + next) lines inside a fixed lyric strip above the track title.
 - **Immersive UI & translations**: replaced the playlist/album track sort dropdown with a glass bottom sheet (`ImmersiveGlassSheet`) and added missing Simplified Chinese settings and badge translations.
 - **Badges**: allow redeeming and refreshing badges using the cached account ID when the WebView profile is not ready yet, and replace the active badge when redeeming a new code.
-- **A-B loop**: set, fine-tune (`-1s`/`+1s`), and clear A–B loop points from the Now Playing track menu or directly via the player scrubber pill across local, extension, Spotify, and Cast playback.
+- **A-B loop**: set, fine-tune (`-1s`/`+1s`), and clear A B loop points from the Now Playing track menu or directly via the player scrubber pill across local, extension, Spotify, and Cast playback.
 - **Android TV improvements**: added **Night Blackout** screen-off mode (wakes on any remote key), **Sleep Timer**, a **Settings** tab (Spotify Connect sync, Autoplay, Battery Saver, Sign Out), Search/Clear remote buttons, and enabled Spotify Connect Wi-Fi phone steering by default on TV.
 - **CDN & VPN reliability**: added a 4 s timeout on native Rust CDN fetches with instant fallback to Android `HttpEngine`/Cronet, shorter Rust connection pool timeouts, and host penalty reset when all CDNs fail (fixes long startup delays and VPN-switch skips).
 - **Playback & Connect fixes**: restored extension audio source priority (`spotifyFirst = false`), fixed Autoplay continuing when disabled, fixed tapping a track in a list while connected to a remote Spotify Connect device, prevented AutoMix stutter during rapid manual skipping, fixed ghost `NativeAudio` devices staying active across restarts, prevented false-positive `skip chain` pauses on rapid user skips, and unblocked extension title/artist matching when Spotify WebView is not ready for ISRC lookups.
@@ -181,15 +181,15 @@
 - **BitChord Immersive Player & dynamic track colors**: full-bleed edge-to-edge hero cover with bottom dissolve, vivid reflected artwork backdrop, live synced lyric preview strip above the seek bar, centered `Lossless` / `Hi-Res Lossless` shimmer badge, rounded BitChord transport glyphs, clean bottom action bar, and dynamic track-tinted mini-player & app-wide accents.
 - **Hide podcasts**: new `Hide podcasts` toggle in Display settings removes podcasts, shows, and episodes from Home, Search, Your Library, Recently Played, What's New, and Android Auto.
 - **Playlist & library sharing**: direct Share button on playlist and album headers, in Your Library item menus, and in Blend, YouTube Music, and local playlist menus.
-- **32-bit Android (`ARMv7` / `armeabi-v7a`)**: full native audio CDN transport and release APKs alongside 64-bit (`ARMv8`), `universal`, and `TV`.
-- **Podcast playback speed**: works across native audio, Web Player, and offline downloads (`0.5×`–`3×` slider and presets), remembered across episodes while keeping music at `1×`.
+- **32 bit Android (`ARMv7` / `armeabi-v7a`)**: full native audio CDN transport and release APKs alongside 64 bit (`ARMv8`), `universal`, and `TV`.
+- **Podcast playback speed**: works across native audio, Web Player, and offline downloads (`0.5×` `3×` slider and presets), remembered across episodes while keeping music at `1×`.
 - **AutoMix long tracks**: analysis ceiling raised from ~8 min to **18 minutes** (`largeHeap`, chunked mel spectrogram, and mono fallback on low-memory phones).
 - **Skip buttons & player reliability**: fixed Connect command lock deadlocks, cold-start and slow-extension skip drops, single-song `Next` continuation, double-tap `Previous`, interactive cover-swipe + button transitions, and crash/double-start bugs.
 
 ## 1.0.0
 
 - 🎉 **Myspoti is now Orpheon**, the name the community chose. It installs as a new app next to Myspoti: sign in again and add your extensions back, then Myspoti can go. Myspoti 2.4.1 offers to install it. The icon is a placeholder until the real one is made.
-- 🔗 **Sign in a computer from its QR code** with the phone's camera, and the first launch asks which music account you use (Spotify, YouTube Music or none) before any sign-in.
+- 🔗 **Sign in a computer from its QR code** with the phone's camera, and the first launch asks which music account you use (Spotify, YouTube Music or none) before any sign in.
 - 🎧 **Smoother listening**: the mirror of your plays on Spotify stays on its song (no more jumping back to the playlist's song or pausing by itself), the music pauses again for calls and other apps, and an extension's song no longer cuts off when the extension switches to another version of the file.
 - 🔋 **Less battery**: the Spotify mirror is no longer decoded when it is muted, and the song's Canvas video gives its decoder back while the app is in the background.
 - 🎛️ **AutoMix**: the player's motion after a mix plays smoothly.
@@ -230,7 +230,7 @@
 - 📺 **Chromecast** plays Spotify songs too, through Spotify's own receiver.
 - 🏠 **Liked Songs** first in Home's shortcuts; switches in Settings, Display to hide the player's lyrics preview, its source line or its capsule; the keyboard closes when you tap a search result; a tap on an installed extension in the store opens its full page.
 - 🛠️ **Fixes**: no run of skips or the wrong song after an ad, a pause during an ad stays a pause, a tap on the title opens the album for every song, playback on a locked Samsung explained in Settings, and the issues found by a code audit (downloads never removed when the app reads a backup index, safer file writes, stale page answers ignored, masked secrets in the diagnostic, a hardened Cast server and updater).
-- 📦 **One APK per phone architecture** (arm64-v8a, armeabi-v7a), lighter to download: the in-app update takes yours, and Obtainium users set the new APK filter from the README.
+- 📦 **One APK per phone architecture** (arm64-v8a, armeabi-v7a), lighter to download: the in app update takes yours, and Obtainium users set the new APK filter from the README.
 - 🌍 **Brazilian Portuguese**, and translations of everything new.
 
 - **Repeat**: four modes again (off, all, the song for good, the song once), on Spotify, extension, downloaded and device songs; the mode chosen on an extension song is kept.
@@ -246,7 +246,7 @@
 - **Likes**: the offline outbox is kept per Spotify account, one sender at a time, permanent refusals dropped and transient ones retried with a bounded backoff; every like says in the diagnostic what became of it.
 - **Playback after ads**: a command explains one song change only, so the skip-chain guard fires; three refused licences (403) in 10 s pause once with a message instead of reloading in a loop; a play after a reload waits for the new page's Connect device; a song picked during a reload or an ad is kept; the app's own 429 carries CORS headers and Retry-After; a pause during an ad holds until the user resumes, then plays the last song picked.
 - **Background and Cast**: power section and screen-off probes in the diagnostic, failed foreground starts logged, a Samsung "Never sleeping apps" hint, the idle 3 s loop sleeps when nothing plays; Chromecast plays Spotify songs through Spotify's receiver; Cast discovery can no longer stay stuck.
-- **Code audit fixes**: no file purge when the downloads index comes from its backup (unlisted files kept in recovered/), a failed restore of an account's downloads is retried instead of stamped, extension packages and caches written safely, encryption migration and account moves under one lock, sign-out cancels pending transports, bridge calls to a gone page fail at once, stale relay replies ignored, the legacy JS bridge requires a per-page token, https-only navigation, tokens and e-mails masked in logs, Cast covers capped at 5 MB and slow headers timed out, updates pick only their own channel's APK and clean up after a failure. Characterization tests for ads, reloads, the queue sync and the mirror.
+- **Code audit fixes**: no file purge when the downloads index comes from its backup (unlisted files kept in recovered/), a failed restore of an account's downloads is retried instead of stamped, extension packages and caches written safely, encryption migration and account moves under one lock, sign out cancels pending transports, bridge calls to a gone page fail at once, stale relay replies ignored, the legacy JS bridge requires a per-page token, https-only navigation, tokens and e-mails masked in logs, Cast covers capped at 5 MB and slow headers timed out, updates pick only their own channel's APK and clean up after a failure. Characterization tests for ads, reloads, the queue sync and the mirror.
 - **Support reminders** every 8 to 12 days, drawn per person.
 - **Releases**: betas tagged in strict semver above the last stable (`tools/check_tag.py`), APKs named `myspoti-beta-*` and `myspoti-stable-*`; Obtainium setup in the README. CONTRIBUTING.md added. Then one APK per ABI, built twice with `-Pabis` under the same versionCode, `myspoti-<beta|stable>-<version>-arm64-v8a.apk` and `-armeabi-v7a.apk` (no x86, no universal APK); the update check takes the first of the phone's `Build.SUPPORTED_ABIS` that has one, an older release's APK without an ABI as before, and no APK for the phone opens the release page; the Discord post links arm64-v8a; Obtainium filters per ABI in the README.
 - **Translations**: Brazilian Portuguese (`values-pt-rBR`), and every new string in 10 languages.
@@ -277,7 +277,7 @@
 - **Repeat**: Repeat once; repeat one restarts extension songs at 0:00; the repeat tapped is kept on extension songs.
 - **Sound**: a skip sends the command only once its fade is low (no click), the level guard leaves pause, skip and rise fades alone; Spotify crossfade fades that really fade; crossfade for extension, downloaded and device songs with blended covers and colours; recovery after ads and skips on slow networks (port of #74); no fragment of the previous song on a skip.
 - **Liked state**: a restored song is checked with Spotify, a failed check is retried once and never written as "not liked", and the current song is checked again on return to the app and when the player opens (at most once a minute); one `liked check` line per check in the diagnostic.
-- **Downloads per account**: put aside on sign-out (not deleted) and brought back on sign-in, older downloads given to the first account seen; download parts checked against Content-Range and file metadata.
+- **Downloads per account**: put aside on sign out (not deleted) and brought back on sign in, older downloads given to the first account seen; download parts checked against Content-Range and file metadata.
 - **Extensions**: media and downloads through a safe client (local and private addresses refused after DNS, redirects followed by hand and re-checked, headers dropped on another host, no https to http); optional structured outcomes with app-bounded cooldowns, only script bugs turn an extension off; HTTP bodies read with a charset name so Connect works below Android 13 (#98); update cards install same-version-code changes, with a filled Accept button.
 - **Other fixes**: song count next to the playlist duration (#94); artist releases ordered by full release date; Spotify local files in playlists, played from a matching device file (#80); clickable links and decoded HTML entities in descriptions; one tap per artist in the player; cosmetics (#49, #75, #85, #86); Discord fixes (Connect volume, Shuffle pill, covers in Add to another playlist, search in Immersive Downloads).
 - **Build**: `-Pabis=arm64-v8a` for single-ABI test APKs; dependency bumps (coroutines 1.11.0, material3 1.5.0-beta02, media 1.8.0, Gradle 9.8.2, ktor 3.6.0).
@@ -342,7 +342,7 @@ Stable release of the 2.0.2 betas (see [release notes](#changelog) for their not
 
 - 🔔 **Update popup fixed**: it shows as soon as the app knows about the update, a stray tap no longer closes it, and after "Later" the update stays in Settings, About.
 - 🗂️ **Settings in tabs** (classic look): Playback, Downloads, Appearance, Extensions, About. About shows your version and the update when there is one.
-- 🧩 **Extensions**: Refresh really refreshes now (no stale cache, real errors, update check of installed extensions). Extensions are also found and installed from **GitLab** and **Codeberg** (topic `myspoti-extension`). Uninstall an extension right from the list (trash icon), which now also clears its sign-in and cache.
+- 🧩 **Extensions**: Refresh really refreshes now (no stale cache, real errors, update check of installed extensions). Extensions are also found and installed from **GitLab** and **Codeberg** (topic `myspoti-extension`). Uninstall an extension right from the list (trash icon), which now also clears its sign in and cache.
 - 🚗 **Android Auto**: playback started from the car no longer stops after a few seconds, and the car's buttons keep working.
 - 🔀 **Real crossfade** for songs played from extensions, downloads and device files (Settings, Playback). Spotify streams keep their fade out and in.
 - 🖼️ **Sharp covers everywhere**: notification, lock screen, Android Auto, share card. Fixes a crash at playback start (#77).
@@ -384,7 +384,7 @@ Stable release of the 2.0.2 betas (see [release notes](#changelog) for their not
 ## 2.0.2-beta.2
 
 - 🎵 **Playback works again**: beta.1 could leave Spotify's player without a device ("Device not found"), so nothing played. The page now starts exactly like in 2.0.1: the play reports leave from the page again, and the check for protected audio runs only after a play fails.
-- Everything else from beta.1 stays (Recents, refused plays, ads, Connect, repeat, sign-in, downloads, Android Auto, playlists, font).
+- Everything else from beta.1 stays (Recents, refused plays, ads, Connect, repeat, sign in, downloads, Android Auto, playlists, font).
 
 ## 2.0.2-beta.1
 
@@ -412,7 +412,7 @@ Stable release of the 2.0.2 betas (see [release notes](#changelog) for their not
 Myspoti 2.0 is a new app, rebuilt from the ground up: Spotify with no ads and with lossless downloads, on a free account.
 
 - 🚫 **No ads, on a free account**: the ad breaks of Spotify's own player are switched off at the source. Pick any song, skip as much as you want.
-- ⬇️ **Lossless downloads**: songs, albums, playlists and Liked Songs in FLAC (CD or 24-bit hi-res) or small AAC — the very recording, found by its ISRC on Tidal or Qobuz, encrypted on your phone. Downloaded playlists stay in step.
+- ⬇️ **Lossless downloads**: songs, albums, playlists and Liked Songs in FLAC (CD or 24-bit hi-res) or small AAC . the very recording, found by its ISRC on Tidal or Qobuz, encrypted on your phone. Downloaded playlists stay in step.
 - 🚀 **A new engine**: faster screens, quicker skips, and playback that recovers by itself.
 - 🎤 **Word-by-word lyrics** from several sources, with translation and **song meanings from Genius**.
 - 🎬 **Official music videos**, in sync, in full screen, silent or with the clip's own sound.
@@ -420,14 +420,14 @@ Myspoti 2.0 is a new app, rebuilt from the ground up: Spotify with no ads and wi
 - 🔀 **Smart Shuffle**, a draggable queue, crossfade, sleep timer.
 - 🎙️ **Podcasts and audiobooks**, with their own player and downloads.
 - 📷 **Spotify Codes** to share, profiles, Recents, Browse, New releases, Your recap, Jam, Android Auto.
-- 🌍 **7 languages**, in-app updates, and a diagnostic report to send in one tap.
+- 🌍 **7 languages**, in app updates, and a diagnostic report to send in one tap.
 
 This release installs as **Myspoti**, next to Myspoti Beta if you have it.
 
 A new engine, written from scratch, and a cleaner app on top of it.
 
-- **Lossless downloads**: the offline downloads are now FLAC. Myspoti finds the same recording on a lossless service (Tidal, Qobuz or Amazon) by the track's ISRC and takes it as it is served, never re-encoded — 16-bit CD quality, **24-bit hi-res when it exists**, or AAC re-encoded on the phone to keep them small (in Settings). Tidal (and Qobuz) come through the same signed servers as SpotiFLAC Mobile's extensions, three songs at a time and three segments per song; the smallest quality takes Tidal's own AAC as it is served. A one-off verification in Settings turns them on. A track with no lossless recording anywhere is marked unavailable.
-- **Sound quality, chosen at the start**: a first step after sign-in picks the streaming quality (Automatic, Low 24 kbit/s, Normal 96, High 160) and the download quality (off, smallest AAC 96 kbit/s, FLAC CD, FLAC hi-res). Both stay in the new **Settings** page.
+- **Lossless downloads**: the offline downloads are now FLAC. Myspoti finds the same recording on a lossless service (Tidal, Qobuz or Amazon) by the track's ISRC and takes it as it is served, never re-encoded . 16-bit CD quality, **24-bit hi-res when it exists**, or AAC re-encoded on the phone to keep them small (in Settings). Tidal (and Qobuz) come through the same signed servers as SpotiFLAC Mobile's extensions, three songs at a time and three segments per song; the smallest quality takes Tidal's own AAC as it is served. A one-off verification in Settings turns them on. A track with no lossless recording anywhere is marked unavailable.
+- **Sound quality, chosen at the start**: a first step after sign in picks the streaming quality (Automatic, Low 24 kbit/s, Normal 96, High 160) and the download quality (off, smallest AAC 96 kbit/s, FLAC CD, FLAC hi-res). Both stay in the new **Settings** page.
 - **Connect shows your headphones**: with Bluetooth or wired headphones, their name replaces "This phone", a "This phone" row sends the sound back to the speaker, and a Bluetooth button opens the pairing settings. The quality badge opens a small page with what plays now (codec and bitrate) and the setting.
 - **Downloads ask their quality** if you want ("Ask each time"): once for a whole playlist, kept for its new songs.
 - **Liked Songs update at once** after a like or an unlike, without reloading the whole list.
@@ -496,7 +496,7 @@ A new engine, written from scratch, and a cleaner app on top of it.
 - **Fixed**: a crash when typing or deleting in a playlist's search while music plays, a skip when a clip went full screen, the status bar over the login page, the + of a song played from your own playlist, and lyrics hard to read on some colours.
 - **A crash or a freeze now shows in the next diagnostic report.**
 - **A new welcome screen** and a smoother setup.
-- **Smoother player, lighter on the battery**: the hidden player page was redrawn with every frame the app drew (and kept animating its own UI underneath), and the progress bar redrew the whole player 15 times a second. The page now stays out of the app's drawing and the bar redraws only itself, as often as it actually moves. Measured on the player screen: 0 late frames instead of 86 %, about a third less CPU — and a tap on a song or "next" is heard ~150 ms sooner.
+- **Smoother player, lighter on the battery**: the hidden player page was redrawn with every frame the app drew (and kept animating its own UI underneath), and the progress bar redrew the whole player 15 times a second. The page now stays out of the app's drawing and the bar redraws only itself, as often as it actually moves. Measured on the player screen: 0 late frames instead of 86 %, about a third less CPU . and a tap on a song or "next" is heard ~150 ms sooner.
 - **The player recovers from a page that fails to load**: when Spotify answered an error to a reload (seen: 504), the app stayed on it, refusing every command until restarted. The page is now loaded again, sooner first, then every minute.
 - **"Next" that does nothing**: when the player page answered "ok" to a skip but stayed on the song (the sound dipped, then nothing), the song after it is now asked for by name.
 - **Spotify refusing playback (402)**: after a refusal, the app now also tries taking playback to this phone first, then the list on shuffle, before telling you; the diagnostic report now says which kind of account plays and whether a refused command targeted this phone or another device.
@@ -510,24 +510,24 @@ A new engine, written from scratch, and a cleaner app on top of it.
 ## 2.0.0-beta.9
 
 - **Fast skips during an ad or a reload**: the song your taps point to plays once the ad or the reload is over, and the screen shows that same song (the sound and the screen no longer drift apart); "previous" during an ad no longer restarts the ad.
-- **Ad breaks are stopped at the source**: the player page's own ad managers (audio and in-stream) are switched off from the app, and again each time an ad shows up, instead of patching the web player's own files (the way SpotX does it, done here at runtime so an update of the page cannot break it). The device also no longer tells Spotify it cannot read mp3 (`file_urls_mp3`) — the registration some free accounts were refused for (`402 COMMAND_FAILED`).
+- **Ad breaks are stopped at the source**: the player page's own ad managers (audio and in-stream) are switched off from the app, and again each time an ad shows up, instead of patching the web player's own files (the way SpotX does it, done here at runtime so an update of the page cannot break it). The device also no longer tells Spotify it cannot read mp3 (`file_urls_mp3`) . the registration some free accounts were refused for (`402 COMMAND_FAILED`).
 - **No more silence until a restart**: an ad mute whose unmute was lost (the page never reports the end of a break) is lifted after 75 s, the mute is only trusted once it reached the media elements, and a podcast stalling is caught like a song.
 - **The login page can no longer spin for ever**: the app does not wait on the address alone any more; no signed-in token 25 s after the player page came back, and the login page is shown again so it can be tried.
 - **The page rebuilds itself after a renderer crash** (the reported "the app crashed", "no sound until the player is restarted") instead of leaving a dead page behind.
 - **One client identity across launches**: the client token's device id is kept, so Spotify no longer sees a new client at every start.
 - **Your phone tells Spotify its own name**: the device registration now carries the phone's name (the one Android knows), so the other devices' list shows it instead of a generic one, and the registration is again exactly what the real web player sends (no ad-format difference left to single it out).
 - **Every install looks like its own browser**: the browser version and the system it claims are drawn once per install instead of being the same string on every phone. A single rule could have covered every Myspoti at once; it now covers one client, like a real browser would.
-- **A login that goes nowhere leaves a trail**: each sign-in step reaches the log (`login step #n POST /login/v3/…`) with the status of anything Spotify refuses, instead of ending on a spinner with nothing to look at.
-- **A report you can send us**: Settings → **Export a diagnostic report** writes the app's recent log (the player page, the relay, the ads, the refusals) and the device details to a file and opens the share sheet — the log needed `adb` until now, so a report of a refusal or a login that fails was impossible to hand over.
+- **A login that goes nowhere leaves a trail**: each sign in step reaches the log (`login step #n POST /login/v3/…`) with the status of anything Spotify refuses, instead of ending on a spinner with nothing to look at.
+- **A report you can send us**: Settings → **Export a diagnostic report** writes the app's recent log (the player page, the relay, the ads, the refusals) and the device details to a file and opens the share sheet . the log needed `adb` until now, so a report of a refusal or a login that fails was impossible to hand over.
 - **Covers and profile pictures that never loaded are fixed**: the profile endpoints hand out `spotify:image:…` identifiers rather than a picture's address, and the image loader was given that identifier as it was. Public playlists of a user and their profile picture now show their covers.
 - **Upcoming lyrics are readable on a dark card**: they were drawn in black at 55 % of opacity, so invisible on the AMOLED card; they now follow the card's own background.
 - **During an ad the screen says so** instead of leaving the previous song stuck on "buffering", and the player header keeps the playlist's own name when Spotify's label comes back empty; the artist page has its own options menu again and the separator reported missing from the profile header is back.
-- **No more light band under the app**: the navigation bar was left to the system (a white strip with dark icons under an always-dark UI) — it now blends in.
-- **Crossfade, for real this time**: the player had a stub that always answered "no crossfade" and the setting had been removed, so the slider testers were looking for did nothing. Settings → Playback now offers Off / 3 / 6 / 9 / 12 s: the current song fades out over its last seconds and the next one fades in — one player, one stream, so the two never overlap, and the label says so. Two independent fail-safes put the volume back, and no exit path can leave the sound down.
+- **No more light band under the app**: the navigation bar was left to the system (a white strip with dark icons under an always-dark UI) . it now blends in.
+- **Crossfade, for real this time**: the player had a stub that always answered "no crossfade" and the setting had been removed, so the slider testers were looking for did nothing. Settings → Playback now offers Off / 3 / 6 / 9 / 12 s: the current song fades out over its last seconds and the next one fades in . one player, one stream, so the two never overlap, and the label says so. Two independent fail-safes put the volume back, and no exit path can leave the sound down.
 - **Scrolling the player no longer opens the lyrics**: any upward drag used to count as the swipe shortcut; it now takes a deliberate flick, judged on release.
 - **A Connect switch no longer restarts the song**: when another device had taken playback and Myspoti takes it back, the position is remembered and restored if the page rolled back to the start.
-- **The notification keeps up in the background**: the refresh loop waited for a device that had taken playback, which only a pull-back sets — so an app started in the background never refreshed it. It now runs whenever the service is up.
-- **Local Files lists what other players list**: the query only took what Android's index calls music of 30 s or more, so a phone full of recordings or downloads showed "your audio files will appear here" while another player listed them (reported: 29 tracks). Everything over 20 s now counts, minus Ringtones/Notifications/Alarms/Android — 59 files listed on the test phone where 77 exist.
+- **The notification keeps up in the background**: the refresh loop waited for a device that had taken playback, which only a pull-back sets . so an app started in the background never refreshed it. It now runs whenever the service is up.
+- **Local Files lists what other players list**: the query only took what Android's index calls music of 30 s or more, so a phone full of recordings or downloads showed "your audio files will appear here" while another player listed them (reported: 29 tracks). Everything over 20 s now counts, minus Ringtones/Notifications/Alarms/Android . 59 files listed on the test phone where 77 exist.
 - **Remove a song from a playlist, and add it to another**: a playlist you can edit now offers « Remove from this playlist » in the song's own menu (with Undo), and « Add to another playlist » opens a picker of your playlists with a search field.
 - **Stop all downloads**: one action cancels everything running or waiting **without deleting a single file** (« Remove all downloads » is still the separate, destructive one).
 - **Updates on your terms**: a setting turns the automatic check off (it stays on by default) and « Check for updates now » is right there.
@@ -536,19 +536,19 @@ A new engine, written from scratch, and a cleaner app on top of it.
 - **The player keeps its colour on AMOLED**: the tint from the cover's colour used to disappear in AMOLED mode; it is now there in both, as asked.
 - **A song Spotify marks unavailable is still tried**, and if it really cannot play the app says « Not available in your region » instead of leaving a tap that does nothing.
 
-- **Podcasts download without SpotiFLAC and play like in the stock app**: an episode now downloads with a free account — the file is the **publisher's own plain MP3** (`passthroughUrl`, resolved right before each attempt), fetched in chunks with resume, checked (type, header, size), encrypted and kept in the offline store under `episode:<id>`. Spotify exclusives (`passthrough = NONE`, Widevine-encrypted) are **refused with a clear message**, DRM is never attempted. A queue of its own, one worker, resumed at start-up.
+- **Podcasts download without SpotiFLAC and play like in the stock app**: an episode now downloads with a free account . the file is the **publisher's own plain MP3** (`passthroughUrl`, resolved right before each attempt), fetched in chunks with resume, checked (type, header, size), encrypted and kept in the offline store under `episode:<id>`. Spotify exclusives (`passthrough = NONE`, Widevine-encrypted) are **refused with a clear message**, DRM is never attempted. A queue of its own, one worker, resumed at start-up.
 - **Show and episode pages**: a header with the cover and its gradient, publisher/authors/narrators, rating, **Follow**, Episodes/Chapters and About tabs, newest/oldest sort, episode rows with "11 min left" and a "played" mark; the episode page has its actions (✓, download, share, ⋮, Play) and **"Mark as played / unplayed"**, written to the account's collection (so it follows you). An audiobook page is no longer empty: chapters plus authors and narrators.
 - **A podcast player of its own**: −15 s / +15 s, speed 1 → 3×, a clock that toggles elapsed/remaining, sleep timer, no shuffle or repeat. Two causes of episodes stopping in the background are fixed: the autoplay guard paused episodes, and a resume the page ignored was never asked again.
-- **The stock app's gestures**: tapping the active tab again scrolls **Home** and **Your Library** (list and grid) back to the top without reloading, tapping **Search** again focuses the field; tapping the **cover** in the player switches to an **immersive full screen** (controls folded into a strip), undone by another tap — the quick swipe to the lyrics still works.
-- **Recents, as in the official app**: the entry leaves Your Library for the profile panel, under "Your recap". The page has a "Recents" header with back, **Music / Podcasts** pills, dated sections (Today, Yesterday, then the date) and rows **grouped by container** — "4 tracks played • EP • …", "9 tracks played • Playlist", "12 tracks added • Playlist" for Liked Songs (heart badge), an artist with their round picture, a Blend — 56 dp covers, a round chevron to **unfold** the container's tracks, a tap on the row to open it. The counts come from the page itself (groups, content type, "added" vs "played"), not a guess, and match the stock app's on the same account.
+- **The stock app's gestures**: tapping the active tab again scrolls **Home** and **Your Library** (list and grid) back to the top without reloading, tapping **Search** again focuses the field; tapping the **cover** in the player switches to an **immersive full screen** (controls folded into a strip), undone by another tap . the quick swipe to the lyrics still works.
+- **Recents, as in the official app**: the entry leaves Your Library for the profile panel, under "Your recap". The page has a "Recents" header with back, **Music / Podcasts** pills, dated sections (Today, Yesterday, then the date) and rows **grouped by container** . "4 tracks played • EP • …", "9 tracks played • Playlist", "12 tracks added • Playlist" for Liked Songs (heart badge), an artist with their round picture, a Blend . 56 dp covers, a round chevron to **unfold** the container's tracks, a tap on the row to open it. The counts come from the page itself (groups, content type, "added" vs "played"), not a guess, and match the stock app's on the same account.
 
-- **A bottom bar that looks like Spotify's**: the icons were declared bigger but a Material component clipped them to 24 dp, the tabs sat in the middle of the bar instead of spreading evenly, and the selected label could turn grey under a white icon. The bar now uses three equal tabs across the full width, 28 dp icons, 11 sp medium labels, Spotify's idle grey, and the selected tint on both icon and label — on top of the system gesture bar.
-- **Signing in no longer lies**: Spotify's e-mail step sends the page back to open.spotify.com, and the app took that address for a session — so leaving it to read the mail ended on an anonymous player with nothing playable. The sign-in page now stays in front until a real token exists, the short grace only counts while the app is on screen, coming back re-reads the token, and an anonymous token sends you to the sign-in page instead of pretending.
-- **The app presents itself like a real browser, consistently**: the user agent now carries the reduced version every desktop Chrome sends (no build number in it), the brand list follows the version the way Chromium builds it, and what is remembered per install is how far behind the WebView it sits — so the claim follows WebView updates instead of drifting.
+- **A bottom bar that looks like Spotify's**: the icons were declared bigger but a Material component clipped them to 24 dp, the tabs sat in the middle of the bar instead of spreading evenly, and the selected label could turn grey under a white icon. The bar now uses three equal tabs across the full width, 28 dp icons, 11 sp medium labels, Spotify's idle grey, and the selected tint on both icon and label . on top of the system gesture bar.
+- **Signing in no longer lies**: Spotify's e-mail step sends the page back to open.spotify.com, and the app took that address for a session . so leaving it to read the mail ended on an anonymous player with nothing playable. The sign in page now stays in front until a real token exists, the short grace only counts while the app is on screen, coming back re-reads the token, and an anonymous token sends you to the sign in page instead of pretending.
+- **The app presents itself like a real browser, consistently**: the user agent now carries the reduced version every desktop Chrome sends (no build number in it), the brand list follows the version the way Chromium builds it, and what is remembered per install is how far behind the WebView it sits . so the claim follows WebView updates instead of drifting.
 
 - **Dragging a song to the edge of the queue scrolls the list**: the reorder used to work only among the visible rows; a drag near the top or bottom now scrolls the sheet (speed growing toward the edge) and the song can be moved across the whole queue.
 - The log line `login=` (it only meant "the page is on a login URL") is now `session=signed-in|anonymous|login-page`, read from the token; a relayed request now carries the page's cookies and the browser's own transport headers.
-- **Fewer needless reloads**: a page that misses one answer (a long render, a busy main thread) is no longer taken for a dead one — the reload waits for two silent ticks in a row, so a short hiccup does not cost a full page reload.
+- **Fewer needless reloads**: a page that misses one answer (a long render, a busy main thread) is no longer taken for a dead one . the reload waits for two silent ticks in a row, so a short hiccup does not cost a full page reload.
 - **An episode stuck at its end goes on to the next one** instead of starting again from 0:00 (the stall recovery only knew songs).
 - **Spotify's colours everywhere, and smoother motion**: switches, sliders, radio buttons, dialogs and spinners took the phone's wallpaper colours (or Material purple); they now use Spotify's green and greys. Covers fade in instead of popping, play/pause morphs instead of swapping, the mini player's colour cross-fades from one song to the next, the podcast player takes the cover's colour, unfolded Recents rows slide in, and the bottom bar's fade is dense enough that covers no longer show through the tab labels. The episode page's Play button now turns into Pause while it plays.
 
@@ -750,7 +750,7 @@ A new engine, written from scratch, and a cleaner app on top of it.
   - Playing from Liked Songs goes to the device that is actually playing.
   - Swiping the app away no longer pauses a Connect device.
   - A Connect session closed by the system no longer pulls playback back to the phone.
-- **Crossfade** (Settings, 0–12 s): the end of a track fades out and the next one fades in.
+- **Crossfade** (Settings, 0 12 s): the end of a track fades out and the next one fades in.
 - **Background playback**: Myspoti asks once to lift battery optimization, so music and Connect keep going with the screen off. Also in Settings.
 - **Android Auto** works again: Liked Songs, playlists, albums, artists, search and voice play.
 - **Android 10 and 11** are supported.
@@ -770,7 +770,7 @@ A new engine, written from scratch, and a cleaner app on top of it.
 ## 1.0.0
 
 - First release: Spotify with a free account and no ads, native interface, synced lyrics, official music videos, Spotify Connect.
-## Myspoti — historical unreleased notes
+## Myspoti . historical unreleased notes
 
 
 - **Skip intent**: next / previous / "skip to" made while the page cannot take them (an ad is current: "The operation is not allowed"; a reload: "local player is disabled", "not ready") move an intent instead of reaching the page; the screen shows that song, waiting. Whatever recovers playback (the ad recovery, any reload, the end of the ad) plays the intent, not the song after the last state seen; skips made meanwhile move it and the newest wins. A plain next is remembered too: if the page goes into an ad break instead, that song is asked for again after it. "Previous" refused during an ad is held, never turned into a seek (which restarted the ad).

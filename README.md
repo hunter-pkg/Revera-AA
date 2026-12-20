@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest"><img src="https://img.shields.io/github/v/release/hunter-pkg/IMA?label=Latest%20Version&color=FF3B6B" alt="Latest Version"></a>
-  <a href="https://github.com/hunter-pkg/Revera-AA/releases"><img src="https://img.shields.io/github/downloads/hunter-pkg/IMA/total?label=Total%20Downloads&color=0969DA" alt="Total Downloads"></a>
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest"><img src="https://img.shields.io/github/v/release/hunter-pkg/Revera-AA?label=Latest%20Version&color=FF3B6B" alt="Latest Version"></a>
+  <a href="https://github.com/hunter-pkg/Revera-AA/releases"><img src="https://img.shields.io/github/downloads/hunter-pkg/Revera-AA/total?label=Total%20Downloads&color=0969DA" alt="Total Downloads"></a>
   <img src="https://img.shields.io/badge/Ads-100%25%20Ad%20Free-FF3B6B" alt="100% Ad Free">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/hunter-pkg/IMA" alt="GPL 3.0 License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/hunter-pkg/Revera-AA" alt="GPL 3.0 License"></a>
 </p>
 
 **Ad free Spotify and YouTube Music built for Android Auto and engineered to run smoothly on standard Android phones.**
