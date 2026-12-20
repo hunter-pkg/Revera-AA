@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.7
+• Offline recovery: Fixed playback automatically starting after Airplane Mode or network drops when music was already paused.
+• Rapid skips & lyrics: Suppressed intermediate track audio during fast skip bursts, tightened skip settling, debounced background lyrics prefetch, and cooled down failing 401/403 lyrics providers.
+• Song Radio & queue: Anchored playlist end radio to the playlist or album first, prevented Track 1 flashes and stale cover art on handoff, and kept reordered queue tracks in sync before skipping.
+• Stability: Cleaned up ExoPlayer release thread teardown and removed the unused ONNX Runtime telemetry initializer on startup.
+
 ## 1.1.6
 • Morphe updates: Detects Morphe-patched installs and adds Open Morphe and Download APK actions in the update prompt to protect your Spotify icon and login.
 • Performance: Faster song startup and rebuffer recovery by deferring non-critical like checks, Connect device scans, and uncached notification cover decoding off the initial audio burst.
