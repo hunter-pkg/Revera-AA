@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/IMA-ARMv8.apk"><img src="https://img.shields.io/badge/DOWNLOAD_FOR_ALMOST_ALL_PHONES-ARMv8_APK-FF3B6B?style=for-the-badge&logo=android&logoColor=white" alt="Download ARMv8 APK"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522app.revera.aa%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fhunter-pkg%252FRevera-AA%2522%252C%2522author%2522%253A%2522hunter-pkg%2522%252C%2522name%2522%253A%2522IMA%2522%257D"><img src="https://img.shields.io/badge/GET_IT_ON-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get it on Obtainium"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2Fhunter-pkg%2FRevera-AA"><img src="https://img.shields.io/badge/GET_IT_ON-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white" alt="Get it on Obtainium"></a>
   <a href="https://hunter-pkg.github.io/IMA/"><img src="https://img.shields.io/badge/OFFICIAL_WEBSITE-400%2B_Cars_%26_Guide-0EA5E9?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Official Website"></a>
 </p>
 
