@@ -60,7 +60,7 @@ Visit **[hunter-pkg.github.io/IMA](https://hunter-pkg.github.io/IMA/)** for dash
 
 Want the classic Spotify name and green icon on your phone and car screen? Add our companion patch repository **[hunter-pkg/revera-aa-morphe-patches](https://github.com/hunter-pkg/revera-aa-morphe-patches)** in Morphe Manager:
 
-<p><a href="https://morphe.software/add-source?github=hunter-pkg/revera-aa-morphe-patches"><img src="https://img.shields.io/badge/ADD_TO_MORPHE-Spotify_Branding_Patch-FF3B6B?style=for-the-badge&logo=android&logoColor=white" alt="Add to Morphe"></a></p>
+<p><a href="https://morphe.software/add-source?github=hunter-pkg/revera-aa-morphe-patches&name=Spotify+%28IMA%29"><img src="https://img.shields.io/badge/ADD_TO_MORPHE-Spotify_Branding_Patch-FF3B6B?style=for-the-badge&logo=android&logoColor=white" alt="Add to Morphe"></a></p>
 
 ## Supported Cars, Support & License
 
