@@ -301,6 +301,16 @@ object AutoBrowser {
         return PLAYLIST_KEYWORD_REGEX.containsMatchIn(query) || PLAYLIST_KEYWORD_REGEX.containsMatchIn(userQuery)
     }
 
+    private val DAYLIST_PLAYLIST_ID = "37i9dQZF1EP6YuccBxUcC1"
+    private val SONG_RADIO_REGEX = Regex(
+        """^(?:(?:start|play|turn on|open|begin) )?(?:a |the |my |this |current )?(?:song |track )?radio(?: (?:on|from|for|based on) (?:this|the current|current|the playing|playing|now playing)(?: (?:song|track))?)?$"""
+    )
+    private val DAYLIST_QUERY_REGEX = Regex("""^(?:my |the |spotify |spotify s )?day ?list$""")
+    private val DAYLIST_WORD_REGEX = Regex("""\bday ?list\b""", RegexOption.IGNORE_CASE)
+    private val YEAR_REGEX = Regex("""\b(?:19|20)\d{2}\b""")
+    private val YEAR_PLAYLIST_WORD_REGEX = Regex("""\b(?:hits?|melodies|classics?|playlist|mix|mixes|throwbacks?|chartbusters?)\b""", RegexOption.IGNORE_CASE)
+    private val GENERIC_PLAYLIST_WORDS = setOf("hits", "hit", "songs", "song", "playlist", "mix", "top", "best", "music", "tracks", "new", "latest")
+
     private fun pickBestPlaylist(
         playlists: List<com.music.spotui.data.entity.LibraryEntry>,
         query: String,
@@ -318,17 +328,25 @@ object AutoBrowser {
         valid.firstOrNull { normalizeQuery(it.name).contains(target) }?.let { return it }
         val tokens = target.split(" ").filter { it.length >= 2 }
         if (tokens.isNotEmpty()) {
+            val requestedYears = YEAR_REGEX.findAll(target).map { it.value }.toSet()
+            val coreTokens = tokens.filter { it !in requestedYears && it !in GENERIC_PLAYLIST_WORDS }
             valid.firstOrNull { p ->
                 val n = normalizeQuery(p.name)
                 tokens.all { n.contains(it) }
             }?.let { return it }
             val bestByOverlap = valid.maxByOrNull { p ->
                 val n = normalizeQuery(p.name)
-                tokens.count { n.contains(it) }
+                val tokenHits = tokens.count { n.contains(it) }
+                val coreHits = coreTokens.count { n.contains(it) }
+                val yearHits = requestedYears.count { n.contains(it) }
+                val yearBonus = if (yearHits > 0 && (coreTokens.isEmpty() || coreHits > 0)) yearHits * 100 else 0
+                yearBonus + tokenHits * 10 + coreHits * 3
             }
             if (bestByOverlap != null) {
-                val matched = tokens.count { normalizeQuery(bestByOverlap.name).contains(it) }
-                if (matched >= 2 || (allowFallbackFirst && matched >= 1)) return bestByOverlap
+                val bn = normalizeQuery(bestByOverlap.name)
+                val matched = tokens.count { bn.contains(it) }
+                val yearMatched = requestedYears.isNotEmpty() && requestedYears.any { bn.contains(it) } && (coreTokens.isEmpty() || coreTokens.any { bn.contains(it) })
+                if (yearMatched || matched >= 2 || (allowFallbackFirst && matched >= 1)) return bestByOverlap
             }
         }
         return if (allowFallbackFirst) valid.firstOrNull() else null
@@ -455,7 +473,14 @@ object AutoBrowser {
             android.util.Log.w("Myspoti", "voice search dropped: the player page is not ready")
             return false
         }
+        val focus = extras?.getString("android.intent.extra.focus").orEmpty()
         val playlistHint = extras?.getString("android.intent.extra.playlist")?.takeIf { it.isNotBlank() }
+        val titleHint = extras?.getString("android.intent.extra.title")?.takeIf { it.isNotBlank() }
+        val artistHint = extras?.getString("android.intent.extra.artist")?.takeIf { it.isNotBlank() }
+        val userQuery = extras?.getString("android.intent.extra.user_query")?.takeIf { it.isNotBlank() }
+        app.myspoti.host.android.AppLog.d(
+            "voice search: q=\"$query\" focus=\"$focus\" pl=\"${playlistHint.orEmpty()}\" title=\"${titleHint.orEmpty()}\" artist=\"${artistHint.orEmpty()}\" uq=\"${userQuery.orEmpty()}\""
+        )
         val rawQuery = (playlistHint ?: query).trim()
         if (rawQuery.isBlank()) return false
 
@@ -467,8 +492,45 @@ object AutoBrowser {
 
         val searchTerm = cleanPlaylistQuery(effectiveQuery)
         val target = normalizeQuery(searchTerm)
-        val focus = extras?.getString("android.intent.extra.focus").orEmpty()
-        val explicitPlaylist = looksLikePlaylistQuery(effectiveQuery, extras) || wantsShuffle
+        val effNorm = normalizeQuery(effectiveQuery)
+        val uqNorm = userQuery?.let(::normalizeQuery).orEmpty()
+        val isSongRadio = artistHint == null && (
+            SONG_RADIO_REGEX.matches(effNorm) ||
+                SONG_RADIO_REGEX.matches(target) ||
+                (titleHint == null && SONG_RADIO_REGEX.matches(uqNorm))
+            )
+        if (isSongRadio) {
+            val curUri = SongPlayer.nowPlaying.value.uri
+            if (!curUri.startsWith("spotify:track:")) {
+                app.myspoti.host.android.AppLog.d("voice search: song radio requested with no active track")
+                return false
+            }
+            app.myspoti.host.android.AppLog.d("voice search: routing to song radio for $curUri")
+            val radioId = Graph.api.radioPlaylistId(curUri) ?: return false
+            return startNode("pl:$radioId", wantsShuffle)
+        }
+        val isDaylist = artistHint == null && (
+            DAYLIST_QUERY_REGEX.matches(effNorm) ||
+                DAYLIST_QUERY_REGEX.matches(target) ||
+                (userQuery != null && DAYLIST_WORD_REGEX.containsMatchIn(userQuery))
+            )
+        if (isDaylist) {
+            app.myspoti.host.android.AppLog.d("voice search: routing to Spotify Daylist")
+            if (startNode("pl:$DAYLIST_PLAYLIST_ID", wantsShuffle)) return true
+            val libDaylist = runCatching {
+                (firstResult { Graph.api.getLibrary() } ?: emptyList())
+                    .firstOrNull { it.isPlaylist && !it.isFolder && DAYLIST_WORD_REGEX.containsMatchIn(it.name) }
+            }.getOrNull()
+            if (libDaylist != null && playPlaylistEntry(libDaylist, shuffle = wantsShuffle)) return true
+            val searchedDaylist = firstResult { Graph.api.searchEverything("daylist") }
+                ?.playlists.orEmpty()
+                .firstOrNull { it.spotifyId.isNotBlank() && !it.isFolder && DAYLIST_WORD_REGEX.containsMatchIn(it.name) }
+            if (searchedDaylist != null && playPlaylistEntry(searchedDaylist, shuffle = wantsShuffle)) return true
+            app.myspoti.host.android.AppLog.d("voice search: Daylist unavailable; skipping track fallback")
+            return false
+        }
+        val hasYearPlaylistIntent = YEAR_REGEX.containsMatchIn(effectiveQuery) && YEAR_PLAYLIST_WORD_REGEX.containsMatchIn(effectiveQuery)
+        val explicitPlaylist = looksLikePlaylistQuery(effectiveQuery, extras) || wantsShuffle || hasYearPlaylistIntent
         val isTrackFocus = focus == "vnd.android.cursor.item/audio" && !explicitPlaylist
         val wantsPlaylist = explicitPlaylist
 
@@ -498,8 +560,10 @@ object AutoBrowser {
 
         if (!isTrackFocus) {
             val libMatch = pickBestPlaylist(libraryPlaylists, effectiveQuery, allowFallbackFirst = false)
-            if (libMatch != null && playPlaylistEntry(libMatch)) return true
-
+            if (libMatch != null && playPlaylistEntry(libMatch)) {
+                app.myspoti.host.android.AppLog.d("voice search: matched library playlist \"${libMatch.name}\" (${libMatch.spotifyId})")
+                return true
+            }
             val publicPlaylists = results?.playlists.orEmpty()
             val topSongExact = results?.songs?.firstOrNull()?.let { normalizeQuery(it.title) == target } == true
             val publicMatch = when {
@@ -507,10 +571,24 @@ object AutoBrowser {
                 !topSongExact -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = false, exactOnly = true)
                 else -> null
             }
-            if (publicMatch != null && playPlaylistEntry(publicMatch)) return true
+            if (publicMatch != null && playPlaylistEntry(publicMatch)) {
+                app.myspoti.host.android.AppLog.d("voice search: matched public playlist \"${publicMatch.name}\" (${publicMatch.spotifyId})")
+                return true
+            }
         }
-
-        val song = results?.songs?.firstOrNull() ?: return false
+        val songs = results?.songs.orEmpty()
+        val song = if (target.isBlank() || songs.size <= 1) songs.firstOrNull() else {
+            songs.take(8).maxByOrNull { s ->
+                val nt = normalizeQuery(s.title)
+                when {
+                    nt == target -> 3
+                    nt.startsWith(target) -> 2
+                    nt.contains(target) -> 1
+                    else -> 0
+                }
+            } ?: songs.firstOrNull()
+        } ?: return false
+        app.myspoti.host.android.AppLog.d("voice search: matched track \"${song.title}\" (${song.url})")
         play("t||${song.url}")
         return true
     }

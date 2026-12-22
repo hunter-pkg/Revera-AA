@@ -3090,6 +3090,7 @@ object SongPlayer {
             NativeAudio.invalidateRecovery()
         }
         val allowMusic = com.music.spotui.data.preferences.MusicDuringCallsPref.on
+        if (busy && !allowMusic) SpeakerKeepAlive.set(false, immediate = true)
         val relaxFocus = shouldRelaxCallFocus(optedIn = allowMusic, busy = busy)
         if (relaxFocus != relaxCallFocus) {
             relaxCallFocus = relaxFocus

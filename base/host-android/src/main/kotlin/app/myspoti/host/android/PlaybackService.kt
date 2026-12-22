@@ -320,13 +320,24 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 AppLog.d("android auto connect play ignored: autoplay toggle is off")
                 return
             }
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (lastCarAutoPlayAt > 0L && now - lastCarAutoPlayAt < 2_500L) {
+                val pkg = runCatching { session.currentControllerInfo.packageName }.getOrNull()
+                if (pkg == null || pkg == "com.google.android.projection.gearhead" || pkg == "com.google.android.bluetooth") {
+                    AppLog.d("media session: duplicate play ignored (${now - lastCarAutoPlayAt}ms after car autoplay, pkg=$pkg)")
+                    return
+                }
+            }
             command("play") { play() }
         }
         override fun onPrepare() {
             AppLog.d("media session: prepare")
             command("prepare", wake = false) { prepare() }
         }
-        override fun onPause() = systemPause("pause") { pause() }
+        override fun onPause() {
+            lastCarAutoPlayAt = 0L
+            systemPause("pause") { pause() }
+        }
         override fun onSkipToNext() = headset(HeadsetButtons.Command.NEXT)
         override fun onSkipToPrevious() = headset(HeadsetButtons.Command.PREVIOUS)
         override fun onFastForward() = headset(HeadsetButtons.Command.FAST_FORWARD)
@@ -345,7 +356,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
             return super.onMediaButtonEvent(mediaButtonEvent)
         }
         override fun onSeekTo(pos: Long) = command("seek", wake = false) { seekTo(pos) }
-        override fun onStop() = systemPause("stop") { pause() }
+        override fun onStop() {
+            lastCarAutoPlayAt = 0L
+            systemPause("stop") { pause() }
+        }
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) {
             // The "recent" item of the resumption root (see onGetRoot): play on where the last session stopped.
             if (mediaId == RESUME_ID) {
@@ -356,6 +370,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 command("resume") { play() }
             } else {
                 carAutoPlayBlockUntil = 0L
+                lastCarAutoPlayAt = 0L
                 command("play $mediaId") { playFromMediaId(mediaId) }
             }
         }
@@ -367,10 +382,12 @@ class PlaybackService : MediaBrowserServiceCompat() {
             cycleRepeat()
         }
         override fun onSkipToQueueItem(id: Long) = command("queue row $id") { skipToQueueItem(id) }
-        override fun onPlayFromSearch(query: String, extras: Bundle?) = command("play from search") {
-            // "Play music" with no words (Assistant, the car's voice button) is a plain play, not a search.
-            val playlistHint = extras?.getString("android.intent.extra.playlist").orEmpty()
-            if (query.isBlank() && playlistHint.isBlank()) play() else playFromSearch(query, extras)
+        override fun onPlayFromSearch(query: String, extras: Bundle?) {
+            lastCarAutoPlayAt = 0L
+            command("play from search") {
+                val playlistHint = extras?.getString("android.intent.extra.playlist").orEmpty()
+                if (query.isBlank() && playlistHint.isBlank()) play() else playFromSearch(query, extras)
+            }
         }
         override fun onCustomAction(action: String, extras: Bundle?) {
             when (action) {

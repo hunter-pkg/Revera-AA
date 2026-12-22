@@ -801,6 +801,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 lastEvent = description.take(120)
                 if (e.deviceId.isNotBlank()) recentOwnDeviceIds = recentOwnDeviceIds + e.deviceId
                 log("event $description")
+                if (ev is EngineEvent.AdBreak) app.myspoti.spotify.report.Refusal402.adBreak()
                 if (ev is EngineEvent.Failure || ev is EngineEvent.Unauthorized) log("attention: $ev")
                 // The player itself failed (the licence refused, the file unreadable): the page takes over.
                 if (ev is EngineEvent.Failure && ev.message.startsWith("player:")) setAside(ev.message)

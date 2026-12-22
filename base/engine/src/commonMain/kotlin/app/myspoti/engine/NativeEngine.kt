@@ -414,16 +414,28 @@ class NativeEngine(
     // ---------------------------------------------------------------- user commands
 
     /** Plays [contextUri] (album, playlist, `spotify:track:...`), optionally from a track of it. */
+    private suspend fun clearPendingPlay() = lock.withLock {
+        pendingPlay = null
+        adReplayTarget = null
+    }
+
     suspend fun play(contextUri: String, trackUri: String? = null, trackIndex: Int? = null, feature: String = "harmony", order: List<String>? = null, shuffle: Boolean? = null) {
-        command("play", Bodies.playFields(config, contextUri, trackUri, trackIndex, feature, order, env.nowMs(), shuffle))
+        val expected = trackUri ?: contextUri.takeIf { it.startsWith("spotify:track:") || it.startsWith("spotify:episode:") }
+        val nowMs = env.nowMs()
+        lock.withLock {
+            pendingPlay = if (expected != null) PendingPlay(contextUri, trackUri, expected, trackIndex, feature, order, shuffle, nowMs, retried = false) else null
+            adReplayTarget = null
+        }
+        command("play", Bodies.playFields(config, contextUri, trackUri, trackIndex, feature, order, nowMs, shuffle))
     }
 
     suspend fun pause() {
+        clearPendingPlay()
         player.pause()
         command("pause")
     }
     suspend fun resume() { command("resume") }
-    suspend fun skipNext() { command("skip_next") }
+    suspend fun skipNext() { clearPendingPlay(); command("skip_next") }
 
     /** True when the state machine has no playing track after the current one (end of context). */
     suspend fun hasNoPlayingNext(): Boolean = lock.withLock {
@@ -436,14 +448,15 @@ class NativeEngine(
         val resolved = nextAfter(sm, state, p.track)
         resolved == null || resolved.first.paused
     }
-    suspend fun skipTo(uri: String, uid: String? = null) { command("skip_next", targetFields(uri, uid)) }
+    suspend fun skipTo(uri: String, uid: String? = null) { clearPendingPlay(); command("skip_next", targetFields(uri, uid)) }
 
     data class QueueEntry(val uri: String, val uid: String?)
     data class ForwardQueue(val current: QueueEntry, val upcoming: List<QueueEntry>)
 
     /** Reads the queue only after the previous command and its state report have settled. */
-    suspend fun jumpForward(steps: Int, queue: () -> ForwardQueue?): Boolean =
-        command("skip_next", select = select@{
+    suspend fun jumpForward(steps: Int, queue: () -> ForwardQueue?): Boolean {
+        clearPendingPlay()
+        return command("skip_next", select = select@{
             val snapshot = queue() ?: return@select null
             val playback = current ?: return@select null
             val state = machine?.states?.getOrNull(stateIndex)?.takeIf { it.id == playback.stateId }
@@ -467,6 +480,7 @@ class NativeEngine(
                     snapshot.upcoming.count { it.uri == target.uri } != 1)) return@select null
             targetFields(target.uri, target.uid)
         })
+    }
 
     private fun targetFields(uri: String, uid: String?) = buildJsonObject {
             putJsonObject("track") {
@@ -507,6 +521,7 @@ class NativeEngine(
 
     /** The Web Player's previous button: back to 0 past ~3 s, else the previous track (connect capture 2026-10-26). */
     suspend fun previous() {
+        clearPendingPlay()
         val now = env.nowMs()
         val pos = current?.lastPosition ?: 0
         if (pos > 3_000 && now - lastRestartAtMs > 3_000) {
@@ -765,6 +780,23 @@ class NativeEngine(
     
     // waits before the post-ad search is retried on the next machines, then the engine stalls
     private val AD_RETRY_WAITS = longArrayOf(2_000L, 4_000L)
+    private val PENDING_PLAY_AD_MS = 8_000L
+    private val PENDING_PLAY_REPLAY_WINDOW_MS = 15_000L
+
+    private data class PendingPlay(
+        val contextUri: String,
+        val trackUri: String?,
+        val expectedUri: String,
+        val trackIndex: Int?,
+        val feature: String,
+        val order: List<String>?,
+        val shuffle: Boolean?,
+        val atMs: Long,
+        val retried: Boolean,
+    )
+
+    private var pendingPlay: PendingPlay? = null
+    private var adReplayTarget: PendingPlay? = null
 
     private suspend fun load(
         state: SmState,
@@ -820,6 +852,11 @@ class NativeEngine(
             }
             blockedAdUri = track.metadata.uri
             adStallReported = false
+            pendingPlay?.takeIf { !it.retried && env.nowMs() - it.atMs <= PENDING_PLAY_AD_MS }?.let { p ->
+                val retried = p.copy(retried = true)
+                pendingPlay = retried
+                adReplayTarget = retried
+            }
             emit(EngineEvent.AdBreak(track.metadata.uri, track.metadata.duration))
             scope.launch {
                 runCatching { command("skip_next") }.onFailure { err ->
@@ -841,6 +878,34 @@ class NativeEngine(
             return
         }
         blockedAdUri = null
+        val replay = adReplayTarget
+        if (replay != null) {
+            adReplayTarget = null
+            val age = env.nowMs() - replay.atMs
+            if (age in 0L..PENDING_PLAY_REPLAY_WINDOW_MS && track.metadata.uri != replay.expectedUri) {
+                takeLookahead()
+                current = null
+                try {
+                    player.stop()
+                } finally {
+                    if (acknowledgeAtMs != null) ackCommand(acknowledgeAtMs)
+                    finalizeOutgoing(outgoing, state.id)
+                }
+                scope.launch {
+                    runCatching {
+                        command("play", Bodies.playFields(config, replay.contextUri, replay.trackUri, replay.trackIndex, replay.feature, replay.order, env.nowMs(), replay.shuffle))
+                    }.onFailure { err ->
+                        emit(EngineEvent.Failure("ad replay failed: ${err.message}"))
+                    }
+                }
+                return
+            }
+        }
+        pendingPlay?.let { p ->
+            if (track.metadata.uri == p.expectedUri || env.nowMs() - p.atMs > PENDING_PLAY_AD_MS) {
+                pendingPlay = null
+            }
+        }
         emit(EngineEvent.TrackLoading(track.metadata.uri, state.id))
         val file = Resolver.chooseFile(track, formatFilter, lowestQuality) ?: throw EngineException.Protocol("no playable file for ${track.metadata.uri}")
         publishNowTrack(track, position, false, buffering = !paused)

@@ -250,7 +250,7 @@ internal class SegmentDataSource(private val items: (Uri) -> CdnItem?) : BaseDat
     }
 
     private companion object {
-        const val PREFETCH_HANDOFF_MS = 150L
+        const val PREFETCH_HANDOFF_MS = 900L
     }
 }
 

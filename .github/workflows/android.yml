@@ -4,7 +4,7 @@ name: Android
 
 on:
   push:
-    branches: [master, main]
+    branches: [master, main, "beta/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -126,7 +126,8 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
           if [[ "$VERSION" == *-* ]]; then
-            VERSION_CODE="$((1000 + GITHUB_RUN_NUMBER))"
+            PATCH_NUM="${PATCH%%-*}"
+            VERSION_CODE="$((MAJOR * 100000 + MINOR * 1000 + PATCH_NUM))"
           else
             VERSION_CODE="$((MAJOR * 100000 + MINOR * 1000 + PATCH))"
           fi
