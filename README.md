@@ -71,6 +71,8 @@ Licensed under **[GPL 3.0](LICENSE)**. Originally derived from [Myspoti](https:/
 <sub>Package: <code>app.revera.aa</code> | Version: <code>1.2.0</code> | <code>arm64-v8a</code> (<code>IMA-ARMv8.apk</code>) | <code>app.revera.aa 1.2.0 arm64</code></sub>
 
 ### Gemini Voice Setup
+*Currently works on Android Auto only (not on Android phones yet).*
+
 1. Open **Gemini**, tap your **Profile picture**, go to **Connected Apps**, and turn on **Spotify**.
 2. Optional: In **Instructions for Gemini**, paste this so you do not need to say "on Spotify" every time:
 
