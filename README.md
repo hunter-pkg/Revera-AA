@@ -69,3 +69,11 @@ Search 400+ supported cars and stereos on **[hunter-pkg.github.io/IMA/#cars](htt
 Licensed under **[GPL 3.0](LICENSE)**. Originally derived from [Myspoti](https://github.com/kota-zo/myspoti), [Orpheon](https://github.com/kota-zo/Orpheon), and [Revera](https://github.com/caruno-git/Revera), with UI and equalizer components from [BitChord](https://github.com/kushagrasinghx/BitChord). Full notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Spotify AB or Google LLC.
 
 <sub>Package: <code>app.revera.aa</code> | Version: <code>1.2.0</code> | <code>arm64-v8a</code> (<code>IMA-ARMv8.apk</code>) | <code>app.revera.aa 1.2.0 arm64</code></sub>
+
+### Gemini Voice Setup
+1. Open **Gemini**, tap your **Profile picture**, go to **Connected Apps**, and turn on **Spotify**.
+2. Optional: In **Instructions for Gemini**, paste this so you do not need to say "on Spotify" every time:
+
+```text
+Whenever I ask to 'play' or 'search' for a song, artist, or music, always invoke the @Spotify extension to play it directly in the Spotify app. Never reply with only text.
+```
