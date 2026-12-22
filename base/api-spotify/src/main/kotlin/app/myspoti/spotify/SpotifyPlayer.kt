@@ -337,6 +337,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
     /** Streaming quality ("auto", "low", "normal", "high", "very_high"), kept for every page load. */
     @Volatile var audioQuality: String = "auto"
         private set
+    @Volatile private var appliedAudioQuality: String? = null
 
     /** A state came from the page: the watcher, when it waits long ([watchStalls]), looks now.
      * Declared before [init], which starts the watcher (a later initializer left it null there). */
@@ -383,6 +384,7 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         scope.launch {
             bridge.ready.collect {
                 if (!it) {
+                    appliedAudioQuality = null
                     // The page's queue went with it, and the ad due in it.
                     app.myspoti.spotify.bridge.AdSchedule.clear()
                     // The page went away (reloaded by Android, the WebView or the host): what
@@ -2569,7 +2571,9 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
 
     private suspend fun applyAudioQuality() {
         val level = streamingLevel
+        if (appliedAudioQuality == level) return
         runCatching { bridge.call("player.setAudioQuality", buildJsonObject { put("level", level) }) }
+            .onSuccess { appliedAudioQuality = level }
             .onFailure { bridge.logger?.invoke("audio quality $level not set: ${it.message}") }
     }
 

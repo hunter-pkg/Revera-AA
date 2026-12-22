@@ -132,6 +132,8 @@ interface PlaybackControls {
     fun prepare() {}
     /** Trigger immediate playback when Android Auto connects (if enabled in Settings). */
     fun onCarConnected() {}
+    /** Cancel any pending car-connect autoplay when Android Auto disconnects. */
+    fun onCarDisconnected() {}
 }
 
 /** Android Auto / media browser content. */
@@ -211,8 +213,11 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 ?.keyCode == android.view.KeyEvent.KEYCODE_MEDIA_STOP
 
     override fun onUnbind(intent: Intent?): Boolean {
+        val wasCar = carSessionActive
         carSessionActive = false
         lastCarAutoPlayAt = 0L
+        pendingCarAutoPlay = false
+        if (wasCar) controls?.onCarDisconnected()
         return super.onUnbind(intent)
     }
 
@@ -443,6 +448,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
     private var metadataOf: NowPlayingInfo? = null
     private var metadataArt: Bitmap? = null
 
+    private var lastLoggedRadio: Boolean? = null
+
     /** The play / pause / buffering state, the position and the buttons; also all a moved position needs ([update]). */
     private fun applyPlaybackState(info: NowPlayingInfo) {
         val state = when {
@@ -474,6 +481,10 @@ class PlaybackService : MediaBrowserServiceCompat() {
                 if (info.liked) R.drawable.msp_ic_liked else R.drawable.msp_ic_like)
             .addCustomAction(ACTION_SHUFFLE, getString(if (info.shuffle) R.string.msp_shuffle_off else R.string.msp_shuffle_on),
                 if (info.shuffle) R.drawable.msp_ic_shuffle_on else R.drawable.msp_ic_shuffle)
+        if (lastLoggedRadio != info.radio) {
+            lastLoggedRadio = info.radio
+            AppLog.d("media session: radio icon=${if (info.radio) "on" else "off"} (${info.id})")
+        }
         if (!info.episode && info.id.startsWith("spotify:track:")) {
             pb.addCustomAction(ACTION_RADIO, getString(R.string.msp_start_radio), if (info.radio) R.drawable.msp_ic_radio_on else R.drawable.msp_ic_radio)
         }
@@ -942,6 +953,8 @@ class PlaybackService : MediaBrowserServiceCompat() {
             carAutoPlayBlockUntil = 0L
             pendingCarAutoPlay = false
         }
+
+        val isCarSessionActive: Boolean get() = carSessionActive
 
         fun consumePendingCarAutoPlay(): Boolean {
             if (!pendingCarAutoPlay) return false

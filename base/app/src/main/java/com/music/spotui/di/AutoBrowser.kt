@@ -290,6 +290,8 @@ object AutoBrowser {
     private fun normalizeQuery(text: String): String =
         NON_ALNUM_REGEX.replace(text.lowercase(), " ").trim()
 
+    private fun compactQuery(norm: String): String = norm.replace(" ", "")
+
     private fun cleanPlaylistQuery(raw: String): String =
         PLAYLIST_STRIP_REGEX.replace(raw, " ").replace(Regex("""\s+"""), " ").trim().ifBlank { raw.trim() }
 
@@ -345,8 +347,10 @@ object AutoBrowser {
             if (bestByOverlap != null) {
                 val bn = normalizeQuery(bestByOverlap.name)
                 val matched = tokens.count { bn.contains(it) }
+                val yearMissing = requestedYears.isNotEmpty() && requestedYears.none { bn.contains(it) }
                 val yearMatched = requestedYears.isNotEmpty() && requestedYears.any { bn.contains(it) } && (coreTokens.isEmpty() || coreTokens.any { bn.contains(it) })
-                if (yearMatched || matched >= 2 || (allowFallbackFirst && matched >= 1)) return bestByOverlap
+                if (!yearMissing && (yearMatched || matched >= 2 || (allowFallbackFirst && matched >= 1))) return bestByOverlap
+                if (yearMissing && allowFallbackFirst && matched >= 1) return bestByOverlap
             }
         }
         return if (allowFallbackFirst) valid.firstOrNull() else null
@@ -558,6 +562,28 @@ object AutoBrowser {
             searchJob.await() to libraryJob.await()
         }
 
+        val songs = results?.songs.orEmpty()
+        val compactTarget = compactQuery(target)
+        val normArtistHint = artistHint?.let(::normalizeQuery)?.takeIf { it.isNotBlank() }
+        fun songMatchScore(s: SongsModel): Int {
+            val nt = normalizeQuery(s.title)
+            val ct = compactQuery(nt)
+            val base = normalizeQuery(s.title.substringBefore('(').substringBefore('[').substringBefore(" - "))
+            val titleScore = when {
+                target.isEmpty() -> 0
+                nt == target -> 6
+                base == target -> 5
+                compactTarget.length >= 4 && ct == compactTarget -> 5
+                nt.startsWith(target) -> 4
+                compactTarget.length >= 4 && ct.startsWith(compactTarget) -> 3
+                nt.contains(target) -> 2
+                compactTarget.length >= 5 && ct.contains(compactTarget) -> 1
+                else -> 0
+            }
+            val artistBonus = if (normArtistHint != null && normalizeQuery(s.singer).contains(normArtistHint)) 2 else 0
+            return titleScore + artistBonus
+        }
+
         if (!isTrackFocus) {
             val libMatch = pickBestPlaylist(libraryPlaylists, effectiveQuery, allowFallbackFirst = false)
             if (libMatch != null && playPlaylistEntry(libMatch)) {
@@ -565,10 +591,10 @@ object AutoBrowser {
                 return true
             }
             val publicPlaylists = results?.playlists.orEmpty()
-            val topSongExact = results?.songs?.firstOrNull()?.let { normalizeQuery(it.title) == target } == true
+            val hasStrongSongMatch = target.isNotBlank() && songs.take(8).any { songMatchScore(it) >= 3 }
             val publicMatch = when {
                 wantsPlaylist -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = true)
-                !topSongExact -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = false, exactOnly = true)
+                !hasStrongSongMatch -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = false, exactOnly = true)
                 else -> null
             }
             if (publicMatch != null && playPlaylistEntry(publicMatch)) {
@@ -576,17 +602,8 @@ object AutoBrowser {
                 return true
             }
         }
-        val songs = results?.songs.orEmpty()
         val song = if (target.isBlank() || songs.size <= 1) songs.firstOrNull() else {
-            songs.take(8).maxByOrNull { s ->
-                val nt = normalizeQuery(s.title)
-                when {
-                    nt == target -> 3
-                    nt.startsWith(target) -> 2
-                    nt.contains(target) -> 1
-                    else -> 0
-                }
-            } ?: songs.firstOrNull()
+            songs.take(8).maxByOrNull { songMatchScore(it) } ?: songs.firstOrNull()
         } ?: return false
         app.myspoti.host.android.AppLog.d("voice search: matched track \"${song.title}\" (${song.url})")
         play("t||${song.url}")

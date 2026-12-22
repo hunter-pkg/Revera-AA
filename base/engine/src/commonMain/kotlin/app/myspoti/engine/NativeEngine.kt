@@ -107,6 +107,11 @@ class NativeEngine(
     private fun adjustWaitingSkips(delta: Int) {
         while (true) { val c = waitingSkips.value; if (waitingSkips.compareAndSet(c, (c + delta).coerceAtLeast(0))) return }
     }
+    private val pauseSeq = kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private fun bumpPauseSeq() {
+        while (true) { val c = pauseSeq.value; if (pauseSeq.compareAndSet(c, c + 1L)) return }
+    }
+    private var skippedBurstState: Pair<SmState, SmTrack>? = null
     @Volatile private var episodeSpeed: Double = 1.0
     private var appliedPlayerSpeed: Double = 1.0
 
@@ -324,6 +329,7 @@ class NativeEngine(
     }
 
     private suspend fun closeSession() = lock.withLock {
+        skippedBurstState = null
         takeLookahead()
         // A report the server refuses must not keep the device registered and the socket open.
         current?.let { runCatching { finalize(it, "endplay", null) }; player.stop() }
@@ -417,6 +423,20 @@ class NativeEngine(
     private suspend fun clearPendingPlay() = lock.withLock {
         pendingPlay = null
         adReplayTarget = null
+        skippedBurstState = null
+    }
+
+    fun cancelPendingPlayNow() {
+        bumpPauseSeq()
+        player.pause()
+    }
+
+    suspend fun loadSkippedBurstIfIdle() = lock.withLock {
+        if (current != null) return@withLock
+        val skipped = skippedBurstState ?: return@withLock
+        if (hasPendingSkip() || waitingSkips.value > 0) return@withLock
+        skippedBurstState = null
+        load(skipped.first, skipped.second, 0L, paused = false, reasonStart = "remote", previousPosition = null)
     }
 
     suspend fun play(contextUri: String, trackUri: String? = null, trackIndex: Int? = null, feature: String = "harmony", order: List<String>? = null, shuffle: Boolean? = null) {
@@ -430,8 +450,9 @@ class NativeEngine(
     }
 
     suspend fun pause() {
-        clearPendingPlay()
+        bumpPauseSeq()
         player.pause()
+        clearPendingPlay()
         command("pause")
     }
     suspend fun resume() { command("resume") }
@@ -458,10 +479,16 @@ class NativeEngine(
         clearPendingPlay()
         return command("skip_next", select = select@{
             val snapshot = queue() ?: return@select null
-            val playback = current ?: return@select null
-            val state = machine?.states?.getOrNull(stateIndex)?.takeIf { it.id == playback.stateId }
+            val sm = machine ?: return@select null
+            val playback = current
+            val state = if (playback != null) {
+                sm.states.getOrNull(stateIndex)?.takeIf { it.id == playback.stateId } ?: return@select null
+            } else {
+                sm.states.getOrNull(stateIndex)?.takeIf { it.id == skippedBurstState?.first?.id } ?: return@select null
+            }
+            val uri = playback?.track?.metadata?.uri
+                ?: sm.tracks.getOrNull(state.track)?.metadata?.uri
                 ?: return@select null
-            val uri = playback.track.metadata.uri
             val entries = listOf(snapshot.current) + snapshot.upcoming
             val exact = entries.indices.filter { entries[it].uri == uri &&
                 !state.trackUid.isNullOrBlank() && entries[it].uid == state.trackUid }
@@ -644,6 +671,7 @@ class NativeEngine(
             // Remember the song before the state is cleared: the caller needs it to pull playback back.
             val takenUri = current?.track?.metadata?.uri
             val takenPosition = current?.lastPosition ?: 0L
+            skippedBurstState = null
             takeLookahead()
             ackCommand()
             current?.let { finalize(it, "remote", null); player.stop() }
@@ -906,6 +934,25 @@ class NativeEngine(
                 pendingPlay = null
             }
         }
+        skippedBurstState = null
+        if (!paused && reasonStart == "remote" && (hasPendingSkip() || waitingSkips.value > 0)) {
+            takeLookahead()
+            current = null
+            skippedBurstState = state to track
+            try {
+                player.stop()
+            } finally {
+                if (acknowledgeAtMs != null) ackCommand(acknowledgeAtMs)
+                finalizeOutgoing(outgoing, state.id)
+            }
+            val skipFile = Resolver.chooseFile(track, formatFilter, lowestQuality)
+            if (skipFile != null) {
+                val sub = Bodies.SubState(0, 0, track.metadata.duration, skipFile.bitrate, skipFile.format, skipFile.audioQuality)
+                putState(machine?.id, state.id, true, sub, previousPosition, "before_track_load")
+            }
+            return
+        }
+        val loadPauseSeq = pauseSeq.value
         emit(EngineEvent.TrackLoading(track.metadata.uri, state.id))
         val file = Resolver.chooseFile(track, formatFilter, lowestQuality) ?: throw EngineException.Protocol("no playable file for ${track.metadata.uri}")
         publishNowTrack(track, position, false, buffering = !paused)
@@ -915,11 +962,13 @@ class NativeEngine(
             val media = resolver.cached(file.fileId)
                 ?: pending?.await()?.takeIf(resolver::isFresh)?.also(resolver::remember)
                 ?: resolver.resolve(track, file)
-            val playback = Playback(state.id, track, file, media, position, paused, reasonStart, t0, env.nowMs() - t0)
+            val pausedDuringLoad = !paused && pauseSeq.value != loadPauseSeq
+            val effectivePaused = paused || pausedDuringLoad
+            val playback = Playback(state.id, track, file, media, position, effectivePaused, reasonStart, t0, env.nowMs() - t0)
             current = playback
-            publishNow(playback, position, false, buffering = !paused)
+            publishNow(playback, position, false, buffering = !effectivePaused)
             applySpeedFor(track.metadata.uri, track.contentType)
-            val playNow = !paused && !(reasonStart == "remote" && (hasPendingSkip() || waitingSkips.value > 0))
+            val playNow = !effectivePaused && !(reasonStart == "remote" && (hasPendingSkip() || waitingSkips.value > 0))
             player.load(media, position, playNow, licences.channel())
             playback
         } finally {

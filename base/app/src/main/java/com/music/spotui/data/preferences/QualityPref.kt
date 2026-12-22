@@ -114,6 +114,21 @@ object AudioOutputProfileWatcher {
 
                 override fun onAudioDevicesRemoved(removed: Array<out android.media.AudioDeviceInfo>?) {
                     applyStreamingQuality(app)
+                    val externalTypes = setOf(
+                        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                        android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+                        android.media.AudioDeviceInfo.TYPE_USB_HEADSET,
+                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+                        android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+                        android.media.AudioDeviceInfo.TYPE_BLE_HEADSET,
+                        android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER,
+                    )
+                    val lostExternal = removed?.any { it.isSink && it.type in externalTypes } == true
+                    if (lostExternal) {
+                        val hasExternalNow = am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)
+                            .any { it.isSink && it.type in externalTypes }
+                        if (!hasExternalNow) com.music.spotui.di.SongPlayer.onExternalAudioRouteLost()
+                    }
                 }
             }, null)
         }

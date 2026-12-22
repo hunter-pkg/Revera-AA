@@ -110,8 +110,11 @@ class Media3DrmPlayer(
      * send a pause command so Spotify's state follows. Called on the player's thread.
      */
     var onPlayerPause: ((reason: String) -> Unit)? = null
+    /** Focus lost (including transient call focus) or becoming noisy: drop auxiliary keepalive immediately. */
+    var onFocusOrNoisyStop: (() -> Unit)? = null
     /** The caller wants sound (a load that plays, a resume): only then is a pause of the player's own told, and once. */
     @Volatile private var wantsPlay = false
+    @Volatile private var lastKnownPosMs = 0L
 
     private val app = context.applicationContext
     private val thread = if (looper == null) HandlerThread("engine-player").apply { start() } else null
@@ -266,7 +269,10 @@ class Media3DrmPlayer(
      */
     private val loadsPending = java.util.concurrent.atomic.AtomicInteger(0)
     private fun emit(e: PlayerEvent) { if (e is PlayerEvent.Error || loadsPending.get() == 0) listener(e) }
-    private fun position() = exo.currentPosition.coerceAtLeast(0)
+    private fun position(): Long {
+        if (!exo.isPlaying) return lastKnownPosMs
+        return exo.currentPosition.coerceAtLeast(0).also { lastKnownPosMs = it }
+    }
 
     override fun setListener(listener: (PlayerEvent) -> Unit) { this.listener = listener }
 
@@ -302,6 +308,7 @@ class Media3DrmPlayer(
             currentUri = item.uri.toString()
             loadedSent = false; endedSent = false; status = null; seekPending = false
             initialBufferingMs = 0; stallStartMs = 0; stalls = 0; stalledMs = 0; maxStalledMs = 0; seekStartMs = 0; seekRebufferingMs = 0
+            lastKnownPosMs = positionMs.coerceAtLeast(0L)
             loadAtMs = System.currentTimeMillis()
             item.loadedAtMs = loadAtMs
             val mediaId = "${media.fileId}:${++mediaGeneration}"
@@ -355,6 +362,7 @@ class Media3DrmPlayer(
     }
 
     override fun seekTo(positionMs: Long) = onPlayer {
+        lastKnownPosMs = positionMs.coerceAtLeast(0L)
         seekPending = true
         seekStartMs = System.currentTimeMillis()
         endedSent = false
@@ -362,6 +370,7 @@ class Media3DrmPlayer(
     }
 
     override fun stop() = onPlayer {
+        lastKnownPosMs = 0L
         activeMediaId = null
         current = null
         currentUri = ""
@@ -440,6 +449,7 @@ class Media3DrmPlayer(
         wantsPlay = false
         listener = {}
         onPlayerPause = null
+        onFocusOrNoisyStop = null
         commands.cancel()
         scope.cancel()
         handler.post {
@@ -566,9 +576,18 @@ class Media3DrmPlayer(
 
         override fun onIsPlayingChanged(isPlaying: Boolean) = evaluate()
 
-        override fun onPlaybackSuppressionReasonChanged(reason: Int) = evaluate()
+        override fun onPlaybackSuppressionReasonChanged(reason: Int) {
+            if (reason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                onFocusOrNoisyStop?.invoke()
+            }
+            evaluate()
+        }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS ||
+                    reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY)) {
+                onFocusOrNoisyStop?.invoke()
+            }
             if (!playWhenReady && current != null && currentMediaMatches() && !exo.playWhenReady && wantsPlay) {
                 if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS || reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY) wantsPlay = false
                 when (reason) {

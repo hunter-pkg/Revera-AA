@@ -363,7 +363,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
-    private const val NEXT_QUIET_MS = 150L
+    private const val NEXT_QUIET_MS = 350L
     private const val NEXT_BATCH_MAX_MS = 3_500L
 
     private fun forwardQueue(queue: app.myspoti.api.Queue?): NativeEngine.ForwardQueue? {
@@ -502,6 +502,9 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                         }
                     }
                 }
+                if (on && !coldStep && lastPauseAt < commandAtMs) {
+                    runCatching { engine?.loadSkippedBurstIfIdle() }
+                }
                 if (coldStep || !on) queuedSteps.set(0)
             } finally {
                 drainingSteps.set(false)
@@ -588,6 +591,13 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
             it.setMuted(false)
             it.refreshAudioFocus()
         }
+    }
+
+    internal fun cancelPendingPlayNow() {
+        invalidateRecovery()
+        lastPauseAt = System.currentTimeMillis()
+        queuedSteps.set(0)
+        engine?.cancelPendingPlayNow()
     }
 
     internal fun pauseForOffline() {
@@ -776,6 +786,9 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 log("player paused itself: $why")
                 observerScope.launch { runCatching { e.pause() } }
             }
+        }
+        p.onFocusOrNoisyStop = {
+            if (engine === e) SpeakerKeepAlive.set(false, immediate = true)
         }
         observerScope.launch {
             e.now.collect { n ->
