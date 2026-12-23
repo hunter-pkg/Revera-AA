@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+• Improved Android Auto and Gemini voice command support.
+• Smoother playback, faster skipping, and better Song Radio handling.
+• General bug fixes and stability improvements.
+
 ## 1.2.0
 **Revera AA is now IMA**
 
