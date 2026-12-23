@@ -68,7 +68,7 @@ Search 400+ supported cars and stereos on **[hunter-pkg.github.io/IMA/#cars](htt
 
 Licensed under **[GPL 3.0](LICENSE)**. Originally derived from [Myspoti](https://github.com/kota-zo/myspoti), [Orpheon](https://github.com/kota-zo/Orpheon), and [Revera](https://github.com/caruno-git/Revera), with UI and equalizer components from [BitChord](https://github.com/kushagrasinghx/BitChord). Full notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Not affiliated with Spotify AB or Google LLC.
 
-<sub>Package: <code>app.revera.aa</code> | Version: <code>1.2.0</code> | <code>arm64-v8a</code> (<code>IMA-ARMv8.apk</code>) | <code>app.revera.aa 1.2.0 arm64</code></sub>
+<sub>Package: <code>app.revera.aa</code> | Version: <code>1.2.1</code> | <code>arm64-v8a</code> (<code>IMA-ARMv8.apk</code>) | <code>app.revera.aa 1.2.1 arm64</code></sub>
 
 ### Gemini Voice Setup
 *Currently works on Android Auto only (not on Android phones yet).*
