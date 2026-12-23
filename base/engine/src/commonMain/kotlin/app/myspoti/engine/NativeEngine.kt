@@ -434,7 +434,7 @@ class NativeEngine(
     suspend fun loadSkippedBurstIfIdle() = lock.withLock {
         if (current != null) return@withLock
         val skipped = skippedBurstState ?: return@withLock
-        if (hasPendingSkip() || waitingSkips.value > 0) return@withLock
+        if (hasPendingSkip() || waitingSkips.value > 0 || pendingCommands.any { it.unlocks }) return@withLock
         skippedBurstState = null
         load(skipped.first, skipped.second, 0L, paused = false, reasonStart = "remote", previousPosition = null)
     }
@@ -467,7 +467,7 @@ class NativeEngine(
             ?: return@withLock false
         if (state.options?.repeatingTrack == true) return@withLock false
         val resolved = nextAfter(sm, state, p.track)
-        resolved == null || resolved.first.paused
+        resolved == null || (!p.wantPaused && resolved.first.paused)
     }
     suspend fun skipTo(uri: String, uid: String? = null) { clearPendingPlay(); command("skip_next", targetFields(uri, uid)) }
 

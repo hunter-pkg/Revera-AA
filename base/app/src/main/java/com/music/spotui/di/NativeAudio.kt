@@ -293,6 +293,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     override suspend fun play(contextUri: String, trackUri: String?, index: Int?, positionMs: Long?, order: List<String>?, shuffle: Boolean?) {
         queuedSteps.set(0)
+        lastAutoPauseAt = 0L
         invalidateRecovery()
         val generation = explicitLoadGeneration.incrementAndGet()
         val e = try { ready() } catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -313,8 +314,19 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         if (positionMs != null && positionMs > 0 && expected != null && e.awaitLoaded(expected, since, LOAD_WAIT_MS) &&
             generation == explicitLoadGeneration.get() && engine === e && e.now.value?.uri == expected) e.seekTo(positionMs)
     }
-    override suspend fun pause() { invalidateRecovery(); lastPauseAt = System.currentTimeMillis(); queuedSteps.set(0); engine?.pause() }
+    override suspend fun pause() {
+        invalidateRecovery()
+        val now = System.currentTimeMillis()
+        lastPauseAt = now
+        queuedSteps.set(0)
+        if (now - lastAutoPauseAt < 1_500L && engine?.now?.value?.playing != true) {
+            engine?.cancelPendingPlayNow()
+            return
+        }
+        engine?.pause()
+    }
     override suspend fun resume() {
+        lastAutoPauseAt = 0L
         invalidateRecovery()
         val e = ready()
         foreground()
@@ -515,6 +527,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     /** When the user last paused through the engine: a pause after a skip ends the skip's watch. */
     @Volatile private var lastPauseAt = 0L
+    @Volatile private var lastAutoPauseAt = 0L
     private var skipWatch: kotlinx.coroutines.Job? = null
 
     /**
@@ -784,7 +797,12 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         p.onPlayerPause = { why ->
             if (engine === e) {
                 log("player paused itself: $why")
-                observerScope.launch { runCatching { e.pause() } }
+                val now = System.currentTimeMillis()
+                if (now - lastPauseAt >= 1_500L) {
+                    lastPauseAt = now
+                    lastAutoPauseAt = now
+                    observerScope.launch { runCatching { e.pause() } }
+                }
             }
         }
         p.onFocusOrNoisyStop = {

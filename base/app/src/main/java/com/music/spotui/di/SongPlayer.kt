@@ -788,6 +788,7 @@ object SongPlayer {
             playing = false, liked = state.likeState.value, shuffle = state.shuffle.value == true,
             episode = uri.startsWith("spotify:episode:") || uri.startsWith("spotify:chapter:"),
             repeat = _repeatMode.value,
+            radio = isRadioContext(contextUri, contextName),
         ))
         // Spotify's own queue too: the page's replaces it once it reports.
         val rest = com.music.spotui.data.preferences.LastSession.decodeQueue(p.getString("queue", null))
@@ -1281,8 +1282,11 @@ object SongPlayer {
         val pCtx = pendingContextUri
         if (pCtx != null) {
             val expired = SystemClock.elapsedRealtime() > pendingContextUntil
-            val trackMovedAway = pendingContextTrackUri != null && uri.isNotBlank() && uri != pendingContextTrackUri
-            if (reportedCtx == pCtx || expired || trackMovedAway) {
+            val expectedName = knownContextName(pCtx)
+            val reportedName = s.contextName.orEmpty()
+            val nameSettled = expectedName.isBlank() || reportedName.equals(expectedName, ignoreCase = true)
+            val trackMovedAway = reportedCtx != pCtx && pendingContextTrackUri != null && uri.isNotBlank() && uri != pendingContextTrackUri
+            if ((reportedCtx == pCtx && nameSettled) || expired || trackMovedAway) {
                 pendingContextUri = null
                 pendingContextTrackUri = null
                 pendingContextUntil = 0L
@@ -1290,7 +1294,11 @@ object SongPlayer {
         }
         val heldCtx = pendingContextUri
         val effectiveCtx = if (heldCtx != null && reportedCtx != heldCtx) heldCtx else reportedCtx
-        val effectiveCtxName = if (heldCtx != null && reportedCtx != heldCtx) knownContextName(heldCtx) else s.contextName.orEmpty()
+        val effectiveCtxName = when {
+            heldCtx != null && (reportedCtx != heldCtx || knownContextName(heldCtx).isNotBlank()) ->
+                knownContextName(heldCtx).ifBlank { s.contextName.orEmpty() }
+            else -> s.contextName.orEmpty()
+        }
         val prevContextUri = currentContextUri
         currentContextUri = effectiveCtx
         if (currentContextUri.isNotBlank() && (currentContextUri != prevContextUri || (trackChanged && apiQueue == null))) {

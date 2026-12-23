@@ -310,7 +310,28 @@ object AutoBrowser {
     private val DAYLIST_QUERY_REGEX = Regex("""^(?:my |the |spotify |spotify s )?day ?list$""")
     private val DAYLIST_WORD_REGEX = Regex("""\bday ?list\b""", RegexOption.IGNORE_CASE)
     private val YEAR_REGEX = Regex("""\b(?:19|20)\d{2}\b""")
-    private val YEAR_PLAYLIST_WORD_REGEX = Regex("""\b(?:hits?|melodies|classics?|playlist|mix|mixes|throwbacks?|chartbusters?)\b""", RegexOption.IGNORE_CASE)
+    private val YEAR_PLAYLIST_WORD_REGEX = Regex(
+        """\b(?:hits?|melodies|classics?|playlist|mix|mixes|throwbacks?|chartbusters?|songs?|music|top|best|malayalam|tamil|hindi|telugu|kannada|punjabi|bollywood|kollywood|mollywood|english|korean|kpop|pop|rock|rap|hip\s*hop|edm|indie|jazz|lofi|romance|romantic|sad|party|workout|chill|devotional|bhakti|retro|old|latest|new)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SHUFFLE_WORD_REGEX = Regex("""\b(?:shuffle|shuffled)\b""", RegexOption.IGNORE_CASE)
+
+    @Suppress("DEPRECATION")
+    private fun extraValue(extras: Bundle, key: String): Any? = extras.get(key)
+
+    private fun buildCompoundQuery(target: String): String? {
+        val words = target.split(" ").filter { it.isNotBlank() }
+        if (words.size < 2) return null
+        if (words.size == 2) return words[0] + words[1]
+        val bigramCounts = HashMap<String, Int>()
+        for (i in 0 until words.lastIndex) {
+            val pair = "${words[i]} ${words[i + 1]}"
+            bigramCounts[pair] = (bigramCounts[pair] ?: 0) + 1
+        }
+        val repeated = bigramCounts.entries.filter { it.value >= 2 }.maxByOrNull { it.value }?.key
+        if (repeated != null) return target.replace(repeated, repeated.replace(" ", ""))
+        return "${words[0]}${words[1]} ${words.drop(2).joinToString(" ")}"
+    }
     private val GENERIC_PLAYLIST_WORDS = setOf("hits", "hit", "songs", "song", "playlist", "mix", "top", "best", "music", "tracks", "new", "latest")
 
     private fun pickBestPlaylist(
@@ -482,15 +503,29 @@ object AutoBrowser {
         val titleHint = extras?.getString("android.intent.extra.title")?.takeIf { it.isNotBlank() }
         val artistHint = extras?.getString("android.intent.extra.artist")?.takeIf { it.isNotBlank() }
         val userQuery = extras?.getString("android.intent.extra.user_query")?.takeIf { it.isNotBlank() }
+        val extraSummary = extras?.keySet()?.sorted()?.joinToString(",") { k ->
+            "$k=${extraValue(extras, k)?.toString()?.take(40).orEmpty()}"
+        }.orEmpty()
         app.myspoti.host.android.AppLog.d(
-            "voice search: q=\"$query\" focus=\"$focus\" pl=\"${playlistHint.orEmpty()}\" title=\"${titleHint.orEmpty()}\" artist=\"${artistHint.orEmpty()}\" uq=\"${userQuery.orEmpty()}\""
+            "voice search: q=\"$query\" focus=\"$focus\" pl=\"${playlistHint.orEmpty()}\" title=\"${titleHint.orEmpty()}\" artist=\"${artistHint.orEmpty()}\" uq=\"${userQuery.orEmpty()}\"" +
+                if (extraSummary.isNotBlank()) " extras=[$extraSummary]" else ""
         )
         val rawQuery = (playlistHint ?: query).trim()
         if (rawQuery.isBlank()) return false
 
         val pMatch = SHUFFLE_PREFIX_REGEX.matchEntire(rawQuery)
         val sMatch = if (pMatch == null) SHUFFLE_SUFFIX_REGEX.matchEntire(rawQuery) else null
-        val wantsShuffle = pMatch != null || sMatch != null
+        val extraShuffle = extras?.keySet()?.any { k ->
+            if (!k.contains("shuffle", ignoreCase = true)) false
+            else when (val v = extraValue(extras, k)) {
+                is Boolean -> v
+                is Int -> v != 0
+                is String -> v.equals("true", true) || v.equals("on", true) || v == "1" || v.equals("all", true)
+                else -> false
+            }
+        } == true
+        val wantsShuffle = pMatch != null || sMatch != null || extraShuffle ||
+            (userQuery != null && SHUFFLE_WORD_REGEX.containsMatchIn(userQuery))
         val effectiveQuery = (pMatch?.groupValues?.get(1) ?: sMatch?.groupValues?.get(1) ?: rawQuery).trim()
         if (effectiveQuery.isBlank()) return false
 
@@ -569,13 +604,14 @@ object AutoBrowser {
             val nt = normalizeQuery(s.title)
             val ct = compactQuery(nt)
             val base = normalizeQuery(s.title.substringBefore('(').substringBefore('[').substringBefore(" - "))
+            val compactBase = compactQuery(base)
             val titleScore = when {
                 target.isEmpty() -> 0
                 nt == target -> 6
                 base == target -> 5
-                compactTarget.length >= 4 && ct == compactTarget -> 5
+                compactTarget.length >= 4 && (ct == compactTarget || compactBase == compactTarget) -> 5
                 nt.startsWith(target) -> 4
-                compactTarget.length >= 4 && ct.startsWith(compactTarget) -> 3
+                compactTarget.length >= 4 && (ct.startsWith(compactTarget) || compactBase.startsWith(compactTarget)) -> 3
                 nt.contains(target) -> 2
                 compactTarget.length >= 5 && ct.contains(compactTarget) -> 1
                 else -> 0
@@ -591,7 +627,7 @@ object AutoBrowser {
                 return true
             }
             val publicPlaylists = results?.playlists.orEmpty()
-            val hasStrongSongMatch = target.isNotBlank() && songs.take(8).any { songMatchScore(it) >= 3 }
+            val hasStrongSongMatch = target.isNotBlank() && songs.take(15).any { songMatchScore(it) >= 3 }
             val publicMatch = when {
                 wantsPlaylist -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = true)
                 !hasStrongSongMatch -> pickBestPlaylist(publicPlaylists, effectiveQuery, allowFallbackFirst = false, exactOnly = true)
@@ -602,9 +638,21 @@ object AutoBrowser {
                 return true
             }
         }
-        val song = if (target.isBlank() || songs.size <= 1) songs.firstOrNull() else {
-            songs.take(8).maxByOrNull { songMatchScore(it) } ?: songs.firstOrNull()
+        var song = if (target.isBlank() || songs.size <= 1) songs.firstOrNull() else {
+            songs.take(15).maxByOrNull { songMatchScore(it) } ?: songs.firstOrNull()
         } ?: return false
+        val bestScore = songMatchScore(song)
+        if (bestScore < 3 && target.isNotBlank() && !normalizeQuery(song.singer).contains(target)) {
+            val altQuery = buildCompoundQuery(target)
+            if (altQuery != null && altQuery != target) {
+                val altSongs = firstResult { Graph.api.searchEverything(altQuery) }?.songs.orEmpty()
+                val altBest = altSongs.take(15).maxByOrNull { songMatchScore(it) }
+                if (altBest != null && songMatchScore(altBest) >= 3 && songMatchScore(altBest) > bestScore) {
+                    app.myspoti.host.android.AppLog.d("voice search: compound retry \"$altQuery\" matched \"${altBest.title}\"")
+                    song = altBest
+                }
+            }
+        }
         app.myspoti.host.android.AppLog.d("voice search: matched track \"${song.title}\" (${song.url})")
         play("t||${song.url}")
         return true
@@ -683,7 +731,7 @@ object AutoBrowser {
         // The list's songs: an audio-source extension then plays the list on from the song, as on
         // the phone, instead of the song alone and its radio. Spotify plays the context anyway.
         // A show's episodes play in the show, as on its screen: Spotify's queue, never the extensions'.
-        SongPlayer.playSong(key, contextUri = contextUri, songs = page?.tracks?.takeIf { page.type != SHOW })
+        SongPlayer.playSong(key, contextUri = contextUri, songs = page?.tracks?.takeIf { page.type != SHOW }, alone = contextUri == null)
         song?.let { Graph.currentSongState.updateSongState(it.coverUri, it.title, it.singer, true, it.id, 0, it.album) }
     }
 
