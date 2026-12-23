@@ -27,6 +27,8 @@ object UpdateChecker {
     /** After a failed automatic check (offline, rate limit), wait this long before trying again. */
     private const val RETRY_MS = 10 * 60_000L
     private val http by lazy { OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).addInterceptor(com.music.spotui.data.DataSaver.interceptor).build() }
+    private val httpNoRedirect by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+    private val morpheDirectHosts = setOf("apkmirror.com", "uptodown.com", "apkpure.com", "apkcube.com", "apkcombo.com")
 
     /** Answer of [refresh]: the check always asks GitHub, whatever was cached. */
     sealed interface Outcome {
@@ -117,7 +119,8 @@ object UpdateChecker {
             // other): each one is offered its own channel only.
             // A pre-release that is not a version of the app (a test build's tag) is never offered.
             val found = newest(list, directBase = BuildConfig.PROJECT_URL)
-            if (found != null && repackaged && !morpheSupports(found.version, force)) Fetch.Ok(null) else Fetch.Ok(found)
+            if (found != null && repackaged && isNewer(found.version, BuildConfig.VERSION_NAME) &&
+                (!morpheSupports(found.version, force) || !morpheDownloadReady(found.version, force))) Fetch.Ok(null) else Fetch.Ok(found)
         }
     } catch (e: Exception) { Fetch.Err(false) }
 
@@ -138,6 +141,34 @@ object UpdateChecker {
             }
         }
     } catch (_: Exception) { false }
+
+    private fun morpheDownloadReady(version: String, force: Boolean): Boolean = try {
+        val cleanVersion = version.trim().removePrefix("v").removePrefix("V")
+        val abi = deviceAbis.firstOrNull { it in RELEASE_ABIS } ?: "arm64-v8a"
+        val req = Request.Builder()
+            .url("https://api.morphe.software/v2/web-search/app.revera.aa~$cleanVersion~$abi")
+            .header("User-Agent", "Morphe")
+            .apply { if (force) { header("Cache-Control", "no-cache, no-store, max-age=0"); header("Pragma", "no-cache") } }
+            .build()
+        httpNoRedirect.newCall(req).execute().use { r ->
+            r.code in 300..399 && isMorpheDirectLocation(r.header("Location").orEmpty())
+        }
+    } catch (_: Exception) { false }
+
+    internal fun isMorpheDirectLocation(location: String): Boolean {
+        val trimmed = location.trim()
+        if (trimmed.isBlank()) return false
+        if (trimmed.contains("web-search-fallback", ignoreCase = true) ||
+            trimmed.contains("google.com", ignoreCase = true)) return false
+        val target = trimmed.toHttpUrlOrNull() ?: return false
+        if (target.scheme != "https") return false
+        val host = target.host.lowercase()
+        val isOwnGitHub = host == "github.com" && target.pathSegments.size >= 2 &&
+            target.pathSegments[0].equals("hunter-pkg", ignoreCase = true) &&
+            target.pathSegments[1].equals("Revera-AA", ignoreCase = true)
+        val isMirror = morpheDirectHosts.any { allowed -> host == allowed || host.endsWith(".$allowed") }
+        return isOwnGitHub || isMirror
+    }
 
     /**
      * The newest release of this app and channel in [releases] (GitHub's list): a stable build takes
