@@ -980,7 +980,7 @@ object SongPlayer {
     private val refreshWake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
     /** Notification, lock screen, Bluetooth and Android Auto. */
-    private fun isRadioContext(u: String, n: String) = u.lowercase().let { it.startsWith("spotify:station:") || it.startsWith("spotify:playlist:37i9dqzf1e8") || ":radio:" in it } || n.trim().lowercase().let { it.endsWith(" radio") || it == "radio" }
+    private fun isRadioContext(u: String, n: String) = u.lowercase().let { it.startsWith("spotify:station:") || it.startsWith("spotify:playlist:37i9dqzf1e8") || it.startsWith("spotify:playlist:37i9dqzf1e4") || ":radio:" in it } || n.trim().lowercase().let { it.endsWith(" radio") || it == "radio" }
 
     private fun pushNotification(song: SongsModel?, liked: Boolean) {
         refreshWake.trySend(Unit)

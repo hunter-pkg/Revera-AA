@@ -305,7 +305,16 @@ object AutoBrowser {
 
     private val DAYLIST_PLAYLIST_ID = "37i9dQZF1EP6YuccBxUcC1"
     private val SONG_RADIO_REGEX = Regex(
-        """^(?:(?:start|play|turn on|open|begin) )?(?:a |the |my |this |current )?(?:song |track )?radio(?: (?:on|from|for|based on) (?:this|the current|current|the playing|playing|now playing)(?: (?:song|track))?)?$"""
+        """^(?:(?:start|play|turn on|open|begin) )?(?:a |the |my |this |current )?(?:song |songs |some |sound |track )?radio(?: (?:on|from|for|based on) (?:this|the current|current|the playing|playing|now playing)(?: (?:song|track))?)?$"""
+    )
+    private val SONG_RADIO_MISHEARD_REGEX = Regex(
+        """^(?:(?:start|play|turn on|open|begin) )?(?:saavn|savan) radio$"""
+    )
+    private val NAMED_RADIO_REGEX = Regex(
+        """^(?:(?:start|play|turn on|open|begin) )?(.+?) (?:(?:song|track|artist) )?radio$"""
+    )
+    private val RADIO_STOP_WORDS = setOf(
+        "on", "the", "in", "to", "of", "at", "by", "up", "turn", "a", "an", "my", "this", "for", "from", "with", "under", "over", "into", "out"
     )
     private val DAYLIST_QUERY_REGEX = Regex("""^(?:my |the |spotify |spotify s )?day ?list$""")
     private val DAYLIST_WORD_REGEX = Regex("""\bday ?list\b""", RegexOption.IGNORE_CASE)
@@ -533,20 +542,109 @@ object AutoBrowser {
         val target = normalizeQuery(searchTerm)
         val effNorm = normalizeQuery(effectiveQuery)
         val uqNorm = userQuery?.let(::normalizeQuery).orEmpty()
+        val curUriNow = SongPlayer.nowPlaying.value.uri
         val isSongRadio = artistHint == null && (
             SONG_RADIO_REGEX.matches(effNorm) ||
                 SONG_RADIO_REGEX.matches(target) ||
-                (titleHint == null && SONG_RADIO_REGEX.matches(uqNorm))
+                (titleHint == null && SONG_RADIO_REGEX.matches(uqNorm)) ||
+                (curUriNow.startsWith("spotify:track:") && (SONG_RADIO_MISHEARD_REGEX.matches(effNorm) || SONG_RADIO_MISHEARD_REGEX.matches(target)))
             )
         if (isSongRadio) {
-            val curUri = SongPlayer.nowPlaying.value.uri
-            if (!curUri.startsWith("spotify:track:")) {
+            if (!curUriNow.startsWith("spotify:track:")) {
                 app.myspoti.host.android.AppLog.d("voice search: song radio requested with no active track")
                 return false
             }
-            app.myspoti.host.android.AppLog.d("voice search: routing to song radio for $curUri")
-            val radioId = Graph.api.radioPlaylistId(curUri) ?: return false
+            app.myspoti.host.android.AppLog.d("voice search: routing to song radio for $curUriNow")
+            val radioId = Graph.api.radioPlaylistId(curUriNow) ?: return false
             return startNode("pl:$radioId", wantsShuffle)
+        }
+        val namedRadioMatch = NAMED_RADIO_REGEX.matchEntire(effNorm)
+        if (namedRadioMatch != null) {
+            val seedQuery = namedRadioMatch.groupValues[1].trim()
+            val seedWords = seedQuery.split(" ").filter { it.isNotBlank() }
+            if (seedWords.isNotEmpty() && seedWords.any { it !in RADIO_STOP_WORDS }) {
+                val seedCompact = compactQuery(seedQuery)
+                val curTitle = Graph.currentSongState.title.value
+                val curNorm = normalizeQuery(curTitle)
+                val curBase = normalizeQuery(curTitle.substringBefore('(').substringBefore('[').substringBefore(" - "))
+                val curBaseCompact = compactQuery(curBase)
+                val matchesCurrentTrack = curUriNow.startsWith("spotify:track:") && curNorm.isNotBlank() && (
+                    curNorm == seedQuery ||
+                        curBase == seedQuery ||
+                        (seedCompact.length >= 4 && (compactQuery(curNorm) == seedCompact || curBaseCompact == seedCompact)) ||
+                        (seedQuery.length >= 4 && (curNorm.startsWith(seedQuery) || curBase.startsWith(seedQuery)))
+                    )
+                if (matchesCurrentTrack) {
+                    app.myspoti.host.android.AppLog.d("voice search: named radio \"$seedQuery\" matches current track $curUriNow")
+                    val radioId = Graph.api.radioPlaylistId(curUriNow)
+                    if (radioId != null && startNode("pl:$radioId", wantsShuffle)) return true
+                }
+                val wantsArtistRadio = effNorm.endsWith(" artist radio") || artistHint != null
+                val seedResults = firstResult { Graph.api.searchEverything(seedQuery) }
+                val seedSongs = seedResults?.songs.orEmpty()
+                val seedArtists = seedResults?.artists.orEmpty().filter { it.id.isNotBlank() }
+                fun radioSongScore(s: SongsModel): Int {
+                    val nt = normalizeQuery(s.title)
+                    val ct = compactQuery(nt)
+                    val base = normalizeQuery(s.title.substringBefore('(').substringBefore('[').substringBefore(" - "))
+                    val cb = compactQuery(base)
+                    return when {
+                        nt == seedQuery -> 6
+                        base == seedQuery -> 5
+                        seedCompact.length >= 4 && (ct == seedCompact || cb == seedCompact) -> 5
+                        nt.startsWith(seedQuery) -> 4
+                        seedCompact.length >= 4 && (ct.startsWith(seedCompact) || cb.startsWith(seedCompact)) -> 3
+                        nt.contains(seedQuery) -> 2
+                        seedCompact.length >= 5 && ct.contains(seedCompact) -> 1
+                        else -> 0
+                    }
+                }
+                fun radioArtistScore(name: String): Int {
+                    val na = normalizeQuery(name)
+                    val ca = compactQuery(na)
+                    return when {
+                        na == seedQuery -> 6
+                        seedCompact.length >= 4 && ca == seedCompact -> 5
+                        na.startsWith(seedQuery) -> 4
+                        seedCompact.length >= 4 && ca.startsWith(seedCompact) -> 3
+                        na.contains(seedQuery) -> 2
+                        else -> 0
+                    }
+                }
+                var bestSong = seedSongs.take(15).maxByOrNull { radioSongScore(it) }
+                var bestSongScore = bestSong?.let(::radioSongScore) ?: 0
+                if (bestSongScore < 3 && !wantsArtistRadio) {
+                    val altSeed = buildCompoundQuery(seedQuery)
+                    if (altSeed != null && altSeed != seedQuery) {
+                        val altSongs = firstResult { Graph.api.searchEverything(altSeed) }?.songs.orEmpty()
+                        val altBest = altSongs.take(15).maxByOrNull { radioSongScore(it) }
+                        if (altBest != null && radioSongScore(altBest) >= 3 && radioSongScore(altBest) > bestSongScore) {
+                            bestSong = altBest
+                            bestSongScore = radioSongScore(altBest)
+                        }
+                    }
+                }
+                val bestArtist = seedArtists.take(8).maxByOrNull { radioArtistScore(it.name) }
+                val bestArtistScore = bestArtist?.let { radioArtistScore(it.name) } ?: 0
+                val songSeedUri = bestSong?.let { s ->
+                    s.spotifyTrackId.takeIf { it.isNotBlank() }?.let { "spotify:track:$it" }
+                        ?: s.url.substringBefore('|').takeIf { it.startsWith("spotify:track:") }
+                }
+                val artistSeedUri = bestArtist?.id?.takeIf { it.isNotBlank() }?.let { "spotify:artist:$it" }
+                val chosenSeedUri = when {
+                    wantsArtistRadio && artistSeedUri != null && bestArtistScore >= 3 -> artistSeedUri
+                    bestSongScore >= 5 && songSeedUri != null -> songSeedUri
+                    bestArtistScore >= 5 && artistSeedUri != null -> artistSeedUri
+                    bestSongScore >= 3 && songSeedUri != null -> songSeedUri
+                    bestArtistScore >= 3 && artistSeedUri != null -> artistSeedUri
+                    else -> null
+                }
+                if (chosenSeedUri != null) {
+                    app.myspoti.host.android.AppLog.d("voice search: named radio \"$seedQuery\" -> seed $chosenSeedUri")
+                    val radioId = Graph.api.radioPlaylistId(chosenSeedUri)
+                    if (radioId != null && startNode("pl:$radioId", wantsShuffle)) return true
+                }
+            }
         }
         val isDaylist = artistHint == null && (
             DAYLIST_QUERY_REGEX.matches(effNorm) ||
