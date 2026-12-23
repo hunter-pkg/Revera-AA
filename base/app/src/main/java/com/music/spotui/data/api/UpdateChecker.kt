@@ -142,20 +142,47 @@ object UpdateChecker {
         }
     } catch (_: Exception) { false }
 
-    private fun morpheDownloadReady(version: String, force: Boolean): Boolean = try {
+    private fun morpheDownloadReady(version: String, force: Boolean): Boolean {
         val cleanVersion = version.trim().removePrefix("v").removePrefix("V")
         val abi = deviceAbis.firstOrNull { it in RELEASE_ABIS } ?: "arm64-v8a"
+        var current = "https://api.morphe.software/v2/web-search/app.revera.aa~$cleanVersion~$abi".toHttpUrl()
+        var hops = 0
+        repeat(5) {
+            val next = resolveHeadRedirect(current, force)
+            if (next == null) return hops > 0 && isMorpheDirectLocation(current.toString(), cleanVersion)
+            if (next.host.equals("google.com", ignoreCase = true) || next.host.endsWith(".google.com", ignoreCase = true)) {
+                return false
+            }
+            current = next
+            hops++
+        }
+        return false
+    }
+
+    private fun resolveHeadRedirect(url: okhttp3.HttpUrl, force: Boolean): okhttp3.HttpUrl? = try {
         val req = Request.Builder()
-            .url("https://api.morphe.software/v2/web-search/app.revera.aa~$cleanVersion~$abi")
-            .header("User-Agent", "Morphe")
-            .apply { if (force) { header("Cache-Control", "no-cache, no-store, max-age=0"); header("Pragma", "no-cache") } }
+            .url(url)
+            .head()
+            .apply {
+                if (url.host.equals("api.morphe.software", ignoreCase = true)) {
+                    header("User-Agent", "Morphe")
+                }
+                if (force) {
+                    header("Cache-Control", "no-cache, no-store, max-age=0")
+                    header("Pragma", "no-cache")
+                }
+            }
             .build()
         httpNoRedirect.newCall(req).execute().use { r ->
-            r.code in 300..399 && isMorpheDirectLocation(r.header("Location").orEmpty())
+            if (r.code in 300..399) {
+                r.header("Location")?.trim()?.takeIf { it.isNotEmpty() }?.let { url.resolve(it) }
+            } else {
+                null
+            }
         }
-    } catch (_: Exception) { false }
+    } catch (_: Exception) { null }
 
-    internal fun isMorpheDirectLocation(location: String): Boolean {
+    internal fun isMorpheDirectLocation(location: String, expectedVersion: String? = null): Boolean {
         val trimmed = location.trim()
         if (trimmed.isBlank()) return false
         if (trimmed.contains("web-search-fallback", ignoreCase = true) ||
@@ -163,9 +190,16 @@ object UpdateChecker {
         val target = trimmed.toHttpUrlOrNull() ?: return false
         if (target.scheme != "https") return false
         val host = target.host.lowercase()
+        if (host == "uptodown.com" || host.endsWith(".uptodown.com")) {
+            return target.encodedPath.trimEnd('/').endsWith("-x")
+        }
         val isOwnGitHub = host == "github.com" && target.pathSegments.size >= 2 &&
             target.pathSegments[0].equals("hunter-pkg", ignoreCase = true) &&
-            target.pathSegments[1].equals("Revera-AA", ignoreCase = true)
+            target.pathSegments[1].equals("Revera-AA", ignoreCase = true) &&
+            (expectedVersion == null || target.pathSegments.size < 5 ||
+                !target.pathSegments[2].equals("releases", ignoreCase = true) ||
+                !target.pathSegments[3].equals("tag", ignoreCase = true) ||
+                target.pathSegments[4].removePrefix("v").removePrefix("V") == expectedVersion)
         val isMirror = morpheDirectHosts.any { allowed -> host == allowed || host.endsWith(".$allowed") }
         return isOwnGitHub || isMirror
     }
