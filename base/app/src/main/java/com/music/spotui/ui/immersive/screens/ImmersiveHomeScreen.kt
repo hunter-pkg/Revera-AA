@@ -112,6 +112,16 @@ fun ImmersiveHomeScreen(navController: NavController) {
     menu?.let { item -> com.music.spotui.ui.components.HomeItemMenu(item, navController,
         onDismiss = { menu = null }, onOpen = { onHomeItemClick(navController, item) }) }
     val feed = (home as? Response.Success)?.data
+    val spotifyAccount = com.music.spotui.data.preferences.AccountProviderPref.id == app.myspoti.api.account.AccountProviders.SPOTIFY
+    val bridgeReady by app.myspoti.host.android.MyspotiRuntime.api.ready.collectAsState()
+    val online: Boolean? by com.music.spotui.data.NetworkStatus.available.collectAsState(initial = true)
+    var startupGateTimedOut by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(spotifyAccount, bridgeReady, online) {
+        if (spotifyAccount && !bridgeReady && online != false && !startupGateTimedOut) {
+            kotlinx.coroutines.delay(4_500); startupGateTimedOut = true
+        }
+    }
+    val coldBootLoading = spotifyAccount && !bridgeReady && online != false && !startupGateTimedOut
     val facet = homeViewModel.facet.value
     val context = LocalContext.current
     LaunchedEffect(Unit) { ProfileCache.ensure(context) }
@@ -264,6 +274,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                 )
             }
             when {
+                coldBootLoading -> immersiveHomeCardSkeleton(shelves = 3)
                 feed != null && feed.sections.isNotEmpty() -> {
                     speedDial?.let { section ->
                         item(key = "home:ytm-shortcuts") {

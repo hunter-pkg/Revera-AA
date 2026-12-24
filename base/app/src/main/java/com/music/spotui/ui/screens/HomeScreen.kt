@@ -102,8 +102,19 @@ fun HomeScreen(navController: NavController){
     ) {
         val feed = (home as? Response.Success)?.data
         val hasFeed = feed != null && feed.sections.isNotEmpty()
+    val spotifyAccount = com.music.spotui.data.preferences.AccountProviderPref.id == app.myspoti.api.account.AccountProviders.SPOTIFY
+    val bridgeReady by app.myspoti.host.android.MyspotiRuntime.api.ready.collectAsState()
+    val online: Boolean? by com.music.spotui.data.NetworkStatus.available.collectAsState(initial = true)
+    var startupGateTimedOut by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(spotifyAccount, bridgeReady, online) {
+        if (spotifyAccount && !bridgeReady && online != false && !startupGateTimedOut) {
+            kotlinx.coroutines.delay(4_500); startupGateTimedOut = true
+        }
+    }
+    val coldBootLoading = spotifyAccount && !bridgeReady && online != false && !startupGateTimedOut
+        val showFeed = hasFeed && !coldBootLoading
         // The feed fades in over the placeholder instead of replacing it in one frame.
-        com.music.spotui.ui.components.LoadedFade(!hasFeed) { waiting ->
+        com.music.spotui.ui.components.LoadedFade(!showFeed) { waiting ->
         when {
             // Preferred: the real personalized Spotify home feed.
             !waiting && feed != null -> {
@@ -117,7 +128,7 @@ fun HomeScreen(navController: NavController){
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     when {
                         // Fading out as the feed fades in: still the placeholder.
-                        home is Response.Loading || hasFeed -> Loader(SkeletonKind.Home)
+                        home is Response.Loading || coldBootLoading || hasFeed -> Loader(SkeletonKind.Home)
                         else -> androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = if (home is Response.Error) stringResource(R.string.home_error) else stringResource(R.string.home_empty),
