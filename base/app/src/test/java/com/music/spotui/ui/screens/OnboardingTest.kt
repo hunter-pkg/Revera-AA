@@ -138,6 +138,7 @@ class OnboardingTest {
         rule.waitForIdle()
         rule.onNodeWithText(app.getString(R.string.setup_account_title)).assertExists()
         rule.onNodeWithText(app.getString(R.string.setup_account_spotify_next)).assertExists()
+        rule.onNodeWithText(app.getString(R.string.settings_connect_mirror_title)).assertDoesNotExist()
         rule.onNodeWithText(app.getString(R.string.setup_continue)).performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(1, done)

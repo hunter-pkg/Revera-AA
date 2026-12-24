@@ -30,7 +30,9 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.background
@@ -53,12 +55,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -75,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -152,7 +154,7 @@ fun SetupScreen(onDone: () -> Unit) {
         }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             // Several steps to go through: dots say where the user is.
-            if (steps > 1) StepDots(count = steps, current = index, Modifier.padding(start = 20.dp, top = 16.dp))
+            if (steps > 1) StepDots(count = steps, current = index, Modifier.padding(start = 20.dp, top = 16.dp, bottom = 8.dp))
             // One step slides away to the left as the next comes in from the right.
             AnimatedContent(
                 targetState = index,
@@ -162,7 +164,7 @@ fun SetupScreen(onDone: () -> Unit) {
                         (slideOutHorizontally(tween(420, easing = FastOutSlowInEasing)) { -it / 3 } + fadeOut(tween(250)))
                 },
                 label = "setupStep",
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).clipToBounds(),
             ) { i ->
                 when (order[i]) {
                     STEP_INTRO -> IntroStep(onNext = ::next)
@@ -175,13 +177,8 @@ fun SetupScreen(onDone: () -> Unit) {
                         next()
                     })
                     STEP_ACCOUNT -> AccountStep(onNext = { Setup.setAccountSeen(context); next() })
-                    STEP_EXTENSIONS -> ExtensionsStep(
-                        onBrowse = {
-                            Setup.setExtensionsSeen(context)
-                            Setup.openAfter = com.music.spotui.ui.navigation.Routes.Extensions.route
-                            next()
-                        },
-                        onLater = { Setup.setExtensionsSeen(context); next() },
+                    STEP_EXTENSIONS -> WelcomeDoneStep(
+                        onDone = { Setup.setExtensionsSeen(context); next() },
                     )
                     else -> PermissionsStep(onNext = { Setup.done(context); next() })
                 }
@@ -274,24 +271,6 @@ private fun AccountStep(onNext: () -> Unit, beforeSignIn: Boolean = false) {
                 if (selected && id == app.myspoti.api.account.AccountProviders.YTMUSIC && !ytm.signedIn) {
                     TextButton(onClick = { signingIn = true }) {
                         Text(stringResource(R.string.settings_ytm_sign_in_title), color = accent, fontWeight = FontWeight.Bold)
-                    }
-                }
-                // The listen mirror, offered with the provider it counts on (off unless ticked).
-                if (selected && id != app.myspoti.api.account.AccountProviders.NONE) {
-                    val mirror = com.music.spotui.data.preferences.ConnectMirrorPref
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clickable { mirror.set(context, !mirror.on) },
-                    ) {
-                        androidx.compose.material3.Checkbox(
-                            checked = mirror.on,
-                            onCheckedChange = { mirror.set(context, it) },
-                            colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = accent),
-                        )
-                        Column(Modifier.weight(1f)) {
-                            CardTitle(stringResource(R.string.settings_connect_mirror_title))
-                            CardDetail(stringResource(R.string.settings_connect_mirror_detail))
-                        }
                     }
                 }
             }
@@ -394,43 +373,31 @@ private fun IntroStep(onNext: () -> Unit) {
         InfoRow(Icons.Rounded.AutoAwesome, stringResource(R.string.setup_intro_more_title), stringResource(R.string.setup_intro_more_detail), Modifier.riseIn(row++))
         InfoRow(Icons.Rounded.Extension, stringResource(R.string.setup_intro_ext_title), stringResource(R.string.setup_intro_ext_detail), Modifier.riseIn(row++))
         Spacer(Modifier.height(12.dp))
-        // Or the whole setup of another device of the user's, by its QR code (same Wi-Fi): the app
-        // starts again with it, and only what is this device's own (its permissions) is asked.
-        var passing by remember { mutableStateOf(false) }
-        Column(Modifier.riseIn(row), horizontalAlignment = Alignment.CenterHorizontally) {
-            SetupButton(stringResource(R.string.setup_continue), onNext, Modifier.fillMaxWidth().height(50.dp))
-            SetupLinkButton(stringResource(R.string.pass_receive), { passing = true }, Modifier.fillMaxWidth().height(48.dp))
-        }
-        if (passing) com.music.spotui.pass.PassReceiveDialog(onDismiss = { passing = false })
+        SetupButton(stringResource(R.string.setup_continue), onNext, Modifier.fillMaxWidth().height(50.dp).riseIn(row))
     }
 }
 
-/**
- * What extensions are, shown once to everyone (new installs and updates) as the last step: optional,
- * written by the community, permission-checked, and where downloads come from (community
- * extensions, installed from the store). "See the extensions" ends the setup on their page (the
- * Store, in the chosen look); "Skip to Home" ends it on Home.
- */
+/** Final onboarding welcome page: confirms setup is ready and launches straight into Home. */
 @Composable
-private fun ExtensionsStep(onBrowse: () -> Unit, onLater: () -> Unit) {
+private fun WelcomeDoneStep(onDone: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         var row = 0
-        SetupTitle(stringResource(R.string.setup_ext_title), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_subtitle), Modifier.riseIn(row++))
-        Spacer(Modifier.height(8.dp))
-        InfoRow(Icons.Rounded.Download, stringResource(R.string.setup_ext_download_title), stringResource(R.string.setup_ext_download_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Headphones, stringResource(R.string.setup_ext_audio_title), stringResource(R.string.setup_ext_audio_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.Widgets, stringResource(R.string.setup_ext_more_title), stringResource(R.string.setup_ext_more_detail), Modifier.riseIn(row++))
-        InfoRow(Icons.Rounded.VerifiedUser, stringResource(R.string.setup_ext_safe_title), stringResource(R.string.setup_ext_safe_detail), Modifier.riseIn(row++))
-        SetupSubtitle(stringResource(R.string.setup_ext_where), Modifier.padding(horizontal = 4.dp).riseIn(row++), size = 13.sp)
+        Image(
+            painter = painterResource(R.drawable.ic_ima_brand),
+            contentDescription = null,
+            modifier = Modifier.riseIn(row++).size(64.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black),
+        )
+        SetupTitle(stringResource(R.string.setup_welcome_title), Modifier.riseIn(row++))
+        SetupSubtitle(stringResource(R.string.setup_welcome_subtitle), Modifier.riseIn(row++))
         Spacer(Modifier.height(4.dp))
-        Column(Modifier.riseIn(row), horizontalAlignment = Alignment.CenterHorizontally) {
-            SetupButton(stringResource(R.string.setup_ext_browse), onBrowse, Modifier.fillMaxWidth().height(50.dp))
-            SetupLinkButton(stringResource(R.string.setup_ext_home), onLater, Modifier.fillMaxWidth().height(48.dp))
-        }
+        InfoRow(Icons.Rounded.MusicNote, stringResource(R.string.setup_welcome_playback_title), stringResource(R.string.setup_welcome_playback_detail), Modifier.riseIn(row++))
+        InfoRow(Icons.Rounded.DirectionsCar, stringResource(R.string.setup_welcome_car_title), stringResource(R.string.setup_welcome_car_detail), Modifier.riseIn(row++))
+        InfoRow(Icons.Rounded.Tune, stringResource(R.string.setup_welcome_custom_title), stringResource(R.string.setup_welcome_custom_detail), Modifier.riseIn(row++))
+        Spacer(Modifier.height(8.dp))
+        SetupButton(stringResource(R.string.setup_welcome_start), onDone, Modifier.fillMaxWidth().height(50.dp).riseIn(row))
     }
 }
 
@@ -459,14 +426,6 @@ private fun SetupButton(text: String, onClick: () -> Unit, modifier: Modifier = 
     ) {
         Text(text, fontFamily = if (immersive) com.music.spotui.ui.look.ImmersiveSans else null, fontSize = 16.sp,
             fontWeight = if (immersive) FontWeight.SemiBold else FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun SetupLinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier) {
-        Text(text, color = if (isImmersive()) Color.White else AppText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-            fontFamily = if (isImmersive()) com.music.spotui.ui.look.ImmersiveSans else null)
     }
 }
 

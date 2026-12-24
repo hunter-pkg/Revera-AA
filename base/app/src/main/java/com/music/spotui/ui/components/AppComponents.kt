@@ -66,29 +66,34 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun Loader(kind: SkeletonKind = SkeletonKind.List) {
-    val shown = placeholderAlpha()
+    val shown = placeholderAlpha(immediate = kind == SkeletonKind.Home)
     Column(
-        Modifier
-            .fillMaxSize()
-            .background(com.music.spotui.ui.theme.PageFill)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().background(com.music.spotui.ui.theme.PageFill)
+            .padding(horizontal = if (kind == SkeletonKind.Home) 0.dp else 16.dp, vertical = 12.dp),
     ) {
         if (shown.value == 0f) return@Column
         val tile = tone(0xFF242424)
         val line = tone(0xFF2A2A2A)
-        // The shapes fade in, the page's background stays opaque under them.
         Column(Modifier.fillMaxWidth().graphicsLayer { alpha = shown.value }) {
             when (kind) {
                 SkeletonKind.Home -> {
-                    repeat(4) {
-                        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            repeat(2) { Box(Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(4.dp)).background(tile)) }
-                        }
-                    }
-                    repeat(2) {
-                        Box(Modifier.padding(top = 24.dp, bottom = 12.dp).width(180.dp).height(18.dp).clip(RoundedCornerShape(4.dp)).background(line))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            repeat(3) { Box(Modifier.size(140.dp).clip(RoundedCornerShape(4.dp)).background(tile)) }
+                    val widths = listOf(168.dp, 136.dp, 152.dp)
+                    repeat(3) { shelf ->
+                        Box(Modifier.padding(start = 16.dp, top = if (shelf == 0) 8.dp else 24.dp, bottom = 12.dp)
+                            .width(widths[shelf % widths.size]).height(18.dp).clip(RoundedCornerShape(6.dp)).background(line))
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp), userScrollEnabled = false,
+                        ) {
+                            items(3) {
+                                Column(Modifier.width(172.dp)) {
+                                    Box(Modifier.size(172.dp).clip(RoundedCornerShape(14.dp)).background(tile))
+                                    Spacer(Modifier.height(10.dp))
+                                    Box(Modifier.width(128.dp).height(12.dp).clip(RoundedCornerShape(5.dp)).background(line))
+                                    Spacer(Modifier.height(6.dp))
+                                    Box(Modifier.width(82.dp).height(11.dp).clip(RoundedCornerShape(5.dp)).background(tile))
+                                }
+                            }
                         }
                     }
                 }
@@ -109,9 +114,9 @@ fun Loader(kind: SkeletonKind = SkeletonKind.List) {
  * then a short fade in instead of a pop. At once under "Remove animations".
  */
 @Composable
-private fun placeholderAlpha(): androidx.compose.runtime.State<Float> {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(200); visible = true }
+private fun placeholderAlpha(immediate: Boolean = false): androidx.compose.runtime.State<Float> {
+    var visible by remember { mutableStateOf(immediate) }
+    LaunchedEffect(immediate) { if (!immediate) { delay(200); visible = true } }
     val reduce = com.music.spotui.ui.look.rememberReduceMotion()
     return androidx.compose.animation.core.animateFloatAsState(
         if (visible) 1f else 0f,

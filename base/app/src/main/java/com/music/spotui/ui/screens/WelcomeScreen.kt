@@ -139,21 +139,6 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                     Text(stringResource(if (choosesAccount) R.string.welcome_start else R.string.welcome_login), color = Color.White, fontFamily = AppSans,
                         fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
-                // Or the whole setup of another device of the user's, by its QR code (same Wi-Fi).
-                var passing by remember { mutableStateOf(false) }
-                var passFocused by remember { mutableStateOf(false) }
-                Text(
-                    stringResource(R.string.pass_sign_in_with_device),
-                    color = AppText, fontFamily = AppSans, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-                    modifier = Modifier.padding(top = 10.dp)
-                        .onFocusChanged { passFocused = it.isFocused }
-                        .pressable(0.96f, onClick = { passing = true })
-                        .clip(RoundedCornerShape(50))
-                        // The remote's focus shows on a TV, as on the button above.
-                        .then(if (passFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(50)) else Modifier)
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                )
-                if (passing) com.music.spotui.pass.PassReceiveDialog(onDismiss = { passing = false })
                 // Spotify's sign-in is the account choice's to explain when it is not the next page.
                 if (!choosesAccount) Text(
                     stringResource(R.string.welcome_privacy),

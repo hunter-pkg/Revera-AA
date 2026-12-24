@@ -82,7 +82,7 @@ import com.music.spotui.ui.immersive.components.ImmersiveShelfCard
 import com.music.spotui.ui.immersive.components.ImmersiveShelfRow
 import com.music.spotui.ui.immersive.components.SectionHeader
 import com.music.spotui.ui.immersive.components.immersiveClickable
-import com.music.spotui.ui.immersive.components.immersiveFeedSkeleton
+import com.music.spotui.ui.immersive.components.immersiveHomeCardSkeleton
 import com.music.spotui.ui.immersive.components.immersiveHeroCardWidth
 import com.music.spotui.ui.immersive.shell.ImmersiveFloatingHeader
 import com.music.spotui.ui.immersive.shell.ImmersiveHeaderContentHeight
@@ -303,7 +303,7 @@ fun ImmersiveHomeScreen(navController: NavController) {
                         com.music.spotui.extensions.ExtensionBlocks(app.myspoti.extensions.Hook.HOME, app.myspoti.extensions.Surface.HOME, "{}")
                     }
                 }
-                home is Response.Loading -> immersiveFeedSkeleton(firstIsHero = true)
+                home is Response.Loading -> immersiveHomeCardSkeleton(shelves = 3)
                 else -> item(key = "home:message") {
                     ImmersiveMessageState(
                         message = stringResource(if (home is Response.Error) R.string.home_error else R.string.home_empty),

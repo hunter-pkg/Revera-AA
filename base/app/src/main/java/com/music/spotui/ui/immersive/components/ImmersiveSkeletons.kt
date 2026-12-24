@@ -202,6 +202,36 @@ fun ImmersiveShelfSkeleton(
     }
 }
 
+@Composable
+fun ImmersiveHomeCardShelfSkeleton(index: Int = 0) {
+    val cardWidth = 172.dp
+    val cardShape = RoundedCornerShape(14.dp)
+    Column(Modifier.padding(bottom = 26.dp)) {
+        ImmersiveSectionHeaderSkeleton(index = index)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = Immersive.Gutter),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            userScrollEnabled = false,
+        ) {
+            items(3) { card ->
+                Column(Modifier.width(cardWidth)) {
+                    ImmersiveShimmerBox(Modifier.size(cardWidth), cardShape)
+                    Spacer(Modifier.height(10.dp))
+                    SkeletonLine(TitleWidths[card % TitleWidths.size], 12.dp)
+                    Spacer(Modifier.height(6.dp))
+                    SkeletonLine(SubtitleWidths[card % SubtitleWidths.size], 11.dp)
+                }
+            }
+        }
+    }
+}
+
+fun LazyListScope.immersiveHomeCardSkeleton(shelves: Int = 3) {
+    items(shelves, key = { "skeleton:home-card:$it" }) { index ->
+        Box(leavingPlaceholder()) { ImmersiveHomeCardShelfSkeleton(index = index) }
+    }
+}
+
 /** Home while the first page of shelves is still loading; it fades out as the shelves fade in. */
 fun LazyListScope.immersiveFeedSkeleton(shelves: Int = 3, firstIsHero: Boolean = true) {
     if (firstIsHero) {

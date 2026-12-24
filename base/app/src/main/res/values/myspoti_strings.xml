@@ -256,7 +256,7 @@
     <string name="setup_intro_more_title">More than the official app</string>
     <string name="setup_intro_more_detail">Word-by-word lyrics, official videos, listening stats, and two looks to choose from.</string>
     <string name="setup_intro_ext_title">Extensions, if you want them</string>
-    <string name="setup_intro_ext_detail">Add-ons made by the community: other audio sources, downloads and more. More on them in a moment.</string>
+    <string name="setup_intro_ext_detail">Optional community add-ons for downloads, other audio sources and more, available anytime in Settings.</string>
     <string name="setup_ext_title">Extensions</string>
     <string name="setup_ext_subtitle">IMA works as it is: it plays Spotify. Extensions are optional add-ons, made by the community, that do more.</string>
     <string name="setup_ext_audio_title">Other audio sources</string>
@@ -278,6 +278,15 @@
     <string name="setup_ext_safe_detail">Before you install one, it shows what it may do. It asks again for anything more, and you can remove it at any time.</string>
     <string name="setup_ext_where">Find them in Settings, Extensions, from GitHub, GitLab and Codeberg. They are written by their authors, not by IMA.</string>
     <string name="setup_ext_browse">See the extensions</string>
+    <string name="setup_welcome_title">Welcome to IMA</string>
+    <string name="setup_welcome_subtitle">Everything is ready. Jump in and enjoy your music.</string>
+    <string name="setup_welcome_playback_title">Smooth playback, without ads</string>
+    <string name="setup_welcome_playback_detail">Your playlists, mixes, and likes with native playback and synced lyrics.</string>
+    <string name="setup_welcome_car_title">Built for the road</string>
+    <string name="setup_welcome_car_detail">Android Auto support with voice commands, live queue, and Song Radio.</string>
+    <string name="setup_welcome_custom_title">Tailored to you</string>
+    <string name="setup_welcome_custom_detail">Change your look, equalizer, sound quality, or add optional extensions anytime in Settings.</string>
+    <string name="setup_welcome_start">Start listening</string>
     <string name="local_folders_button">Folders</string>
     <string name="local_folders_title">Folders</string>
     <string name="local_folders_detail">Choose the folders shown in Local Files. Messaging apps and recordings start hidden.</string>
