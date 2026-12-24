@@ -1,11 +1,9 @@
 # Changelog
 
 ## 1.2.2
-• Streamlined onboarding: removed broken phone QR sign in and mirror play count prompts, centered the start button, and added a final Welcome screen.
-• Added a dark rounded square loading skeleton on Home during cold startup.
-• Fixed a Widevine DRM crash on rapid track skipping by capping preloaded sessions and catching preload errors.
-• Fixed in app update checks across multi hop redirects and Morphe patch dual gate verification.
-• Fixed onboarding step dot overlap while scrolling.
+• Bug fixes and performance improvements.
+• Cleaner, simpler setup and welcome screen.
+• Smoother loading screen when opening Home.
 
 ## 1.2.1
 • Improved Android Auto and Gemini voice command support.
