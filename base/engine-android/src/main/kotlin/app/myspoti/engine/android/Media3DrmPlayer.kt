@@ -120,7 +120,11 @@ class Media3DrmPlayer(
     private val thread = if (looper == null) HandlerThread("engine-player").apply { start() } else null
     private val handler = Handler(looper ?: thread!!.looper)
     private val appDispatcher = handler.asCoroutineDispatcher()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+            log("player: async error: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    )
     /** Calls in the order the engine made them; a load may first wait for the certificate. */
     private val commands = Channel<suspend () -> Unit>(Channel.UNLIMITED)
 
@@ -134,7 +138,7 @@ class Media3DrmPlayer(
     private lateinit var drm: DefaultDrmSessionManager
     private lateinit var sources: ProgressiveMediaSource.Factory
     private var drmHeld = false
-    private val preloads = HashMap<String, DrmSession>()
+    private val preloads = LinkedHashMap<String, DrmSession>()
     @Volatile private var current: CdnItem? = null
     private var currentUri = ""
     private var mediaGeneration = 0L
@@ -185,6 +189,9 @@ class Media3DrmPlayer(
                 }
             } catch (e: UnsupportedDrmException) {
                 log("widevine: unsupported (${e.reason})")
+                DummyExoMediaDrm()
+            } catch (e: Exception) {
+                log("widevine: init failed (${e.javaClass.simpleName}: ${e.message})")
                 DummyExoMediaDrm()
             }
         }
@@ -245,11 +252,16 @@ class Media3DrmPlayer(
 
     /** Holds the DRM manager for the player's life (keep-alive sessions survive item switches). */
     private suspend fun holdDrm() {
-        if (drmHeld) return
+        if (drmHeld || released || releaseRequested.get()) return
         drmHeld = true
-        withContext(Handler(exo.playbackLooper).asCoroutineDispatcher()) {
-            drm.setPlayer(exo.playbackLooper, PlayerId.UNSET)
-            drm.prepare()
+        try {
+            withContext(Handler(exo.playbackLooper).asCoroutineDispatcher()) {
+                drm.setPlayer(exo.playbackLooper, PlayerId.UNSET)
+                drm.prepare()
+            }
+        } catch (e: Throwable) {
+            drmHeld = false
+            throw e
         }
     }
 
@@ -327,28 +339,55 @@ class Media3DrmPlayer(
     }
 
     override fun preload(media: PlayableMedia, licence: LicenceChannel) {
+        if (releaseRequested.get()) return
         this.licence = licence
         scope.launch {
-            val item = items.getOrPut(uriOf(media)) { CdnItem(media, http, log) }
-            val job = async { item.prefetch() }
-            item.prefetchJob = job
-            runCatching { job.await() }.onFailure { log("preload ${media.trackUri}: CDN failed: ${it.message}") }
-            ensureCertificate(licence)
-            withContext(appDispatcher) { holdDrm() }
-            val pssh = item.peekInit()?.let(::widevinePssh) ?: media.widevinePssh
-            if (pssh == null) return@launch log("preload ${media.trackUri}: no pssh, licence at load")
-            val format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC)
-                .setDrmInitData(DrmInitData(DrmInitData.SchemeData(C.WIDEVINE_UUID, MimeTypes.VIDEO_MP4, pssh))).build()
-            withContext(appDispatcher) {
-                if (preloads.containsKey(media.fileId)) return@withContext
-                val session = withContext(Handler(exo.playbackLooper).asCoroutineDispatcher()) { drm.acquireSession(null, format) }
-                if (session != null) preloads[media.fileId] = session
-                log("preload ${media.trackUri}: first segment in memory, licence requested")
+            try {
+                val item = items.getOrPut(uriOf(media)) { CdnItem(media, http, log) }
+                val job = async { item.prefetch() }
+                item.prefetchJob = job
+                runCatching { job.await() }.onFailure { log("preload ${media.trackUri}: CDN failed: ${it.message}") }
+                if (releaseRequested.get()) return@launch
+                ensureCertificate(licence)
+                withContext(appDispatcher) { holdDrm() }
+                val pssh = item.peekInit()?.let(::widevinePssh) ?: media.widevinePssh
+                if (pssh == null) return@launch log("preload ${media.trackUri}: no pssh, licence at load")
+                val format = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC)
+                    .setDrmInitData(DrmInitData(DrmInitData.SchemeData(C.WIDEVINE_UUID, MimeTypes.VIDEO_MP4, pssh))).build()
+                withContext(appDispatcher) {
+                    if (released || releaseRequested.get() || preloads.containsKey(media.fileId)) return@withContext
+                    val session = runCatching {
+                        withContext(Handler(exo.playbackLooper).asCoroutineDispatcher()) { drm.acquireSession(null, format) }
+                    }.onFailure { e ->
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        log("preload ${media.trackUri}: DRM session failed (will retry at load): ${e.javaClass.simpleName}: ${e.message}")
+                    }.getOrNull()
+                    if (session != null) {
+                        if (released || releaseRequested.get()) {
+                            releaseOnPlayback(session)
+                            return@withContext
+                        }
+                        while (preloads.size >= 2) {
+                            val oldest = preloads.keys.firstOrNull() ?: break
+                            preloads.remove(oldest)?.let(::releaseOnPlayback)
+                        }
+                        preloads[media.fileId] = session
+                        log("preload ${media.trackUri}: first segment in memory, licence requested")
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                log("preload ${media.trackUri}: aborted: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
     }
 
-    private fun releaseOnPlayback(s: DrmSession) { Handler(exo.playbackLooper).post { s.release(null) } }
+    private fun releaseOnPlayback(s: DrmSession) {
+        Handler(exo.playbackLooper).post {
+            runCatching { s.release(null) }.onFailure { log("widevine: release failed: ${it.message}") }
+        }
+    }
 
     override fun pause() = onPlayer {
         wantsPlay = false
