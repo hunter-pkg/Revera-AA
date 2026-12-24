@@ -90,7 +90,7 @@ fun WelcomeScreen(onLogin: () -> Unit) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().align(Alignment.Center).padding(bottom = 120.dp),
+                modifier = Modifier.fillMaxWidth().align(Alignment.Center),
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_ima_brand),
@@ -111,11 +111,11 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                     modifier = Modifier.rise(1))
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.rise(2)) { Features() }
-            }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).rise(3),
-            ) {
+                Spacer(Modifier.height(52.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth().rise(3),
+                ) {
                 // A TV remote: the button takes the focus at once and shows it (a white ring); a
                 // focus with no look left nothing on screen to say what OK would do.
                 val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -145,6 +145,7 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                     color = AppText.copy(alpha = 0.5f), fontFamily = AppSans, fontSize = 13.sp, lineHeight = 18.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp),
                 )
+                }
             }
         }
     }
