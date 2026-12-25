@@ -28,7 +28,7 @@ object UpdateChecker {
     private const val RETRY_MS = 10 * 60_000L
     private val http by lazy { OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).addInterceptor(com.music.spotui.data.DataSaver.interceptor).build() }
     private val httpNoRedirect by lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
-    private val morpheDirectHosts = setOf("apkmirror.com", "uptodown.com", "apkpure.com", "apkcube.com", "apkcombo.com")
+    private val ALLOWED_GITHUB_REPOS = setOf("revera-aa", "ima-music")
 
     /** Answer of [refresh]: the check always asks GitHub, whatever was cached. */
     sealed interface Outcome {
@@ -147,7 +147,7 @@ object UpdateChecker {
         val abi = deviceAbis.firstOrNull { it in RELEASE_ABIS } ?: "arm64-v8a"
         var current = "https://api.morphe.software/v2/web-search/app.revera.aa~$cleanVersion~$abi".toHttpUrl()
         var hops = 0
-        repeat(5) {
+        repeat(6) {
             val next = resolveHeadRedirect(current, force)
             if (next == null) return hops > 0 && isMorpheDirectLocation(current.toString(), cleanVersion)
             if (next.host.equals("google.com", ignoreCase = true) || next.host.endsWith(".google.com", ignoreCase = true)) {
@@ -193,15 +193,13 @@ object UpdateChecker {
         if (host == "uptodown.com" || host.endsWith(".uptodown.com")) {
             return target.encodedPath.trimEnd('/').endsWith("-x")
         }
-        val isOwnGitHub = host == "github.com" && target.pathSegments.size >= 2 &&
+        return host == "github.com" && target.pathSegments.size >= 2 &&
             target.pathSegments[0].equals("hunter-pkg", ignoreCase = true) &&
-            target.pathSegments[1].equals("Revera-AA", ignoreCase = true) &&
+            target.pathSegments[1].lowercase() in ALLOWED_GITHUB_REPOS &&
             (expectedVersion == null || target.pathSegments.size < 5 ||
                 !target.pathSegments[2].equals("releases", ignoreCase = true) ||
                 !target.pathSegments[3].equals("tag", ignoreCase = true) ||
                 target.pathSegments[4].removePrefix("v").removePrefix("V") == expectedVersion)
-        val isMirror = morpheDirectHosts.any { allowed -> host == allowed || host.endsWith(".$allowed") }
-        return isOwnGitHub || isMirror
     }
 
     /**
@@ -221,13 +219,28 @@ object UpdateChecker {
             .filter { it.apkUrl.isNotEmpty() }
             .reduceOrNull { best, next -> if (isNewer(next.version, best.version)) next else best }
 
+    private fun matchesProjectPrefix(path: List<String>, project: okhttp3.HttpUrl): Int? {
+        val primary = project.pathSegments.filter { it.isNotEmpty() }
+        if (project.host.equals("github.com", ignoreCase = true) &&
+            primary.size == 2 &&
+            primary[0].equals("hunter-pkg", ignoreCase = true) &&
+            primary[1].lowercase() in ALLOWED_GITHUB_REPOS) {
+            return if (path.size >= 2 &&
+                path[0].equals("hunter-pkg", ignoreCase = true) &&
+                path[1].lowercase() in ALLOWED_GITHUB_REPOS) 2 else null
+        }
+        return if (path.size >= primary.size && path.take(primary.size) == primary) primary.size else null
+    }
+
     internal fun directAsset(asset: String, tag: String, directBase: String): String {
         val url = asset.toHttpUrlOrNull() ?: return ""
         val project = BuildConfig.PROJECT_URL.toHttpUrl()
         val path = url.pathSegments
-        val expected = project.pathSegments + listOf("releases", "download", tag)
+        val prefixLen = matchesProjectPrefix(path, project) ?: return ""
+        val rest = path.drop(prefixLen)
         if (url.scheme != project.scheme || url.host != project.host || url.port != project.port ||
-            path.dropLast(1) != expected || !Regex("[A-Za-z0-9._-]+\\.apk").matches(path.last())) return ""
+            rest.size != 4 || rest[0] != "releases" || rest[1] != "download" || rest[2] != tag ||
+            !Regex("[A-Za-z0-9._-]+\\.apk").matches(rest[3])) return ""
         return directBase.toHttpUrl().newBuilder().encodedPath(url.encodedPath).build().toString()
     }
 
@@ -239,11 +252,12 @@ object UpdateChecker {
         if (url.scheme != "https" || base.scheme != "https") return ""
         if (url.host != base.host || url.port != base.port) return ""
         val path = url.pathSegments
-        val prefix = project.pathSegments + listOf("releases", "download")
-        if (path.size != prefix.size + 2 || path.take(prefix.size) != prefix) return ""
-        val tag = path[prefix.size]
+        val prefixLen = matchesProjectPrefix(path, project) ?: return ""
+        val rest = path.drop(prefixLen)
+        if (rest.size != 4 || rest[0] != "releases" || rest[1] != "download") return ""
+        val tag = rest[2]
         if (tag != version && tag != "v$version") return ""
-        if (!Regex("[A-Za-z0-9._-]+\\.apk").matches(path.last())) return ""
+        if (!Regex("[A-Za-z0-9._-]+\\.apk").matches(rest[3])) return ""
         return url.toString()
     }
 

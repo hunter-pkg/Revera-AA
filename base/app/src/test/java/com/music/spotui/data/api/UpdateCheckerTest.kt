@@ -120,4 +120,30 @@ class UpdateCheckerTest {
         val stable = list + rel("v1.0.0", false, "Orpheon-1.0.0-ARMv8.apk")
         assertEquals("1.0.0", UpdateChecker.newest(stable, beta = false, abis = arm64, name = "Orpheon")?.version)
     }
+
+    @Test fun directAssetAndValidationAcceptReveraAAAndImaMusic() {
+        val direct = "https://github.com/hunter-pkg/Revera-AA"
+        val imaUrl = "https://github.com/hunter-pkg/IMA-Music/releases/download/v1.2.3/IMA-1.2.3-ARMv8.apk"
+        val reveraUrl = "https://github.com/hunter-pkg/Revera-AA/releases/download/v1.2.3/IMA-1.2.3-ARMv8.apk"
+        val otherUrl = "https://github.com/hunter-pkg/Other/releases/download/v1.2.3/IMA-1.2.3-ARMv8.apk"
+        assertEquals(imaUrl, UpdateChecker.directAsset(imaUrl, "v1.2.3", direct))
+        assertEquals(reveraUrl, UpdateChecker.directAsset(reveraUrl, "v1.2.3", direct))
+        assertEquals("", UpdateChecker.directAsset(otherUrl, "v1.2.3", direct))
+        assertEquals(imaUrl, UpdateChecker.validateDirectApkUrl(imaUrl, "1.2.3", direct))
+        assertEquals(reveraUrl, UpdateChecker.validateDirectApkUrl(reveraUrl, "1.2.3", direct))
+        assertEquals("", UpdateChecker.validateDirectApkUrl(otherUrl, "1.2.3", direct))
+        assertEquals("", UpdateChecker.validateDirectApkUrl(imaUrl, "1.2.4", direct))
+    }
+
+    @Test fun morpheDirectLocationAllowsOnlyOwnGitHubReposAndUptodown() {
+        assertTrue(UpdateChecker.isMorpheDirectLocation("https://github.com/hunter-pkg/Revera-AA/releases/tag/v1.2.3", "1.2.3"))
+        assertTrue(UpdateChecker.isMorpheDirectLocation("https://github.com/hunter-pkg/IMA-Music/releases/tag/v1.2.3", "1.2.3"))
+        assertTrue(UpdateChecker.isMorpheDirectLocation("https://ima.en.uptodown.com/android/download/12345-x", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://github.com/hunter-pkg/IMA-Music/releases/tag/v1.2.2", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://github.com/hunter-pkg/Other/releases/tag/v1.2.3", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://www.google.com/search?q=app.revera.aa", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://api.morphe.software/v2/web-search-fallback/app.revera.aa~1.2.3~arm64-v8a", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://www.apkmirror.com/apk/test/", "1.2.3"))
+        assertFalse(UpdateChecker.isMorpheDirectLocation("https://apkpure.com/test/app.revera.aa", "1.2.3"))
+    }
 }
