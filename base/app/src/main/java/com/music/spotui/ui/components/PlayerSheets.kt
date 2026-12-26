@@ -332,15 +332,27 @@ fun QualitySheet(onDismiss: () -> Unit) {
     // Read again when another source plays the song (picked below, see SourcePicker).
     val answers = com.music.spotui.extensions.ExtensionAudio.answers.intValue
     val qualityUri = SongPlayer.nowPlaying.value.uri
+    val hiResLabel = stringResource(R.string.player_badge_hi_res_lossless)
+    val losslessLabel = stringResource(R.string.player_badge_lossless)
+    val highQualityLabel = stringResource(R.string.player_badge_high_quality)
+    val lossyLabel = stringResource(R.string.player_badge_lossy)
     val now by androidx.compose.runtime.produceState<String?>(null, local, answers, qualityUri) {
         value = if (local) {
             val t = com.music.spotui.di.LocalPlayer.current()
             val file = t?.let { com.music.spotui.data.offline.OfflineStore.byLocalId(it.id) }
             file?.let { "${it.file.substringAfterLast('.').uppercase()} · ${it.source}" }
-                // A stream an extension gives: the quality it announced, as it said it.
-                ?: t?.uri?.takeIf { it.scheme == com.music.spotui.extensions.ExtensionAudio.SCHEME }
-                    ?.let { com.music.spotui.extensions.ExtensionAudio.qualityOf(it.lastPathSegment.orEmpty()) }
-                ?: ""
+                ?: t?.uri?.takeIf { it.scheme == com.music.spotui.extensions.ExtensionAudio.SCHEME }?.let {
+                    val st = com.music.spotui.extensions.ExtensionAudio.streamOf(it.lastPathSegment.orEmpty())
+                    val c = st?.codec.orEmpty(); val m = st?.mimeType.orEmpty()
+                    val fl = st != null && (st.manifest != null || c.contains("flac", true) || c.contains("alac", true) || c.contains("wav", true) || m.contains("flac", true))
+                    when {
+                        st == null -> losslessLabel
+                        fl && ((st.bitDepth ?: 0) > 16 || (st.sampleRate ?: 0) > 48_000) -> hiResLabel
+                        fl -> losslessLabel
+                        st.source?.equals("Lossy", true) == true -> lossyLabel
+                        else -> highQualityLabel
+                    }
+                } ?: ""
         } else {
             val (bitrate, mime) = app.myspoti.host.android.MyspotiRuntime.spotify.player.audioInfo(qualityUri)
             if (bitrate <= 0 || mime.isBlank()) "" else "${codecName(mime)} · ${bitrate / 1000} kbit/s"

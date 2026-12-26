@@ -68,7 +68,14 @@ fun SourcePicker(modifier: Modifier = Modifier) {
     val uri = SongPlayer.nowPlaying.value.uri
     val local = LocalPlayer.active.value
     // The account's player first, the extensions in the order they are asked in.
-    val ids = remember(registry, lead, com.music.spotui.di.YtmRuntime.signedIn, com.music.spotui.data.preferences.YtmAudioSourcePref.on, com.music.spotui.data.preferences.AccountProviderPref.id) { Extensions.audioChoices().sortedBy { it != ACCOUNT_SOURCE } }
+    val missTick by Extensions.missTick.collectAsState()
+    val trackId = remember(uri) { uri.takeIf { it.startsWith("spotify:track:") }?.substringAfterLast(":").orEmpty() }
+    val playingId = remember(uri, local, answers, SongPlayer.routing, com.music.spotui.di.YtmWebPlayback.isSource) {
+        if (!local) null else LocalPlayer.current()?.uri?.takeIf { it.scheme == ExtensionAudio.SCHEME }?.lastPathSegment?.let(ExtensionAudio::providerOf)
+    }
+    val ids = remember(registry, lead, trackId, missTick, playingId, com.music.spotui.di.YtmRuntime.signedIn, com.music.spotui.data.preferences.YtmAudioSourcePref.on, com.music.spotui.data.preferences.AccountProviderPref.id) {
+        Extensions.audioChoices().filter { it == ACCOUNT_SOURCE || it == playingId || !Extensions.isUnavailableForTrack(it, trackId) }.sortedBy { it != ACCOUNT_SOURCE }
+    }
     if (ids.none { it != ACCOUNT_SOURCE } || uri.startsWith("spotify:episode:")) return
     val account = stringResource(R.string.sources_account)
     val names = remember(ids, registry, account) { ids.associateWith { if (it == ACCOUNT_SOURCE) account else com.music.spotui.extensions.BuiltinAudioSources.name(it) ?: registry.find(it)?.name ?: it } }

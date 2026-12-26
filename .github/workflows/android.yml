@@ -4,7 +4,7 @@ name: Android
 
 on:
   push:
-    branches: [master, main, "beta/**"]
+    branches: [master, main, "beta/**", beta-loss]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:

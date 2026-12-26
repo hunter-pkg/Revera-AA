@@ -591,9 +591,10 @@ private fun PlaybackQualityBadge(
         onClick = { Haptics.click(); onSource() },
         onLongClick = { Haptics.click(); onSourceLong() },
     )
-    if (routing) {
+    val extLoading = routing || (localTrack?.uri?.scheme == ExtensionAudio.SCHEME && stream == null)
+    if (extLoading) {
         QualityBadgeRow(
-            text = stringResource(R.string.player_badge_upgrading),
+            text = stringResource(R.string.player_badge_lossless),
             iconPainter = painterResource(R.drawable.ic_bc_lossless),
             animated = false,
             pulsing = true,
@@ -628,6 +629,17 @@ private fun PlaybackQualityBadge(
             text = stringResource(if (isHiRes) R.string.player_badge_hi_res_lossless else R.string.player_badge_lossless),
             iconPainter = painterResource(R.drawable.ic_bc_lossless),
             animated = true,
+            modifier = clickableModifier,
+        )
+        return
+    }
+    if (stream != null) {
+        val isLossy = stream.source?.equals("Lossy", true) == true
+        QualityBadgeRow(
+            text = stringResource(if (isLossy) R.string.player_badge_lossy else R.string.player_badge_high_quality),
+            iconPainter = if (isLossy) null else rememberVectorPainter(Icons.Rounded.Headphones),
+            iconSize = if (isLossy) Dp.Unspecified else 13.dp,
+            animated = false,
             modifier = clickableModifier,
         )
         return

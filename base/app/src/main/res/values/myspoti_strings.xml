@@ -631,6 +631,7 @@
     <string name="player_badge_lossless">Lossless</string>
     <string name="player_badge_hi_res_lossless">Hi-Res Lossless</string>
     <string name="player_badge_high_quality">High Quality</string>
+    <string name="player_badge_lossy">Lossy</string>
     <string name="player_badge_upgrading">Upgrading quality…</string>
     <string name="player_badge_mixing">Mixing</string>
     <string name="settings_player_modes_title">Shuffle and repeat in the player</string>
