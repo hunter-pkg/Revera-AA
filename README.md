@@ -1,6 +1,6 @@
 # IMA
 
-> Formerly **Revera AA**. Package ID (`app.revera.aa`) and existing updates stay intact.
+> Formerly **Revera AA**
 
 <p align="center">
   <a href="https://github.com/hunter-pkg/Revera-AA/releases/latest/download/IMA-ARMv8.apk"><img src="https://img.shields.io/badge/DOWNLOAD_FOR_ALMOST_ALL_PHONES-ARMv8_APK-FF3B6B?style=for-the-badge&logo=android&logoColor=white" alt="Download ARMv8 APK"></a>
