@@ -257,11 +257,23 @@ object OfflineCrypto {
                     if (rest == C.LENGTH_UNSET.toLong()) dataSpec.length else minOf(rest,dataSpec.length)
                 return transformedLeft
             }
-            val ahead = if (dataSpec.position == 0L && dataSpec.length == C.LENGTH_UNSET.toLong())
-                StreamHead.take(dataSpec.uri.lastPathSegment.orEmpty(), stream.url) else null
+            val ahead = if (dataSpec.position == 0L &&
+                (dataSpec.length == C.LENGTH_UNSET.toLong() || dataSpec.length >= StreamHead.BYTES)
+            ) {
+                StreamHead.take(dataSpec.uri.lastPathSegment.orEmpty(), stream.url)
+            } else {
+                null
+            }
             if (ahead != null) {
                 try {
-                    val rest = net.open(spec.buildUpon().setPosition(ahead.bytes.size.toLong()).build())
+                    val restLen = if (dataSpec.length == C.LENGTH_UNSET.toLong()) {
+                        C.LENGTH_UNSET.toLong()
+                    } else {
+                        (dataSpec.length - ahead.bytes.size).coerceAtLeast(0L)
+                    }
+                    val rest = if (restLen == 0L) 0L else net.open(
+                        spec.buildUpon().setPosition(ahead.bytes.size.toLong()).setLength(restLen).build()
+                    )
                     head = ahead.bytes
                     headAt = 0
                     android.util.Log.d(LOG, "stream: opened from its read-ahead start (${ahead.bytes.size} bytes), ${if (rest == C.LENGTH_UNSET.toLong()) "length unknown" else "${ahead.bytes.size + rest} bytes"}")

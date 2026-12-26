@@ -792,6 +792,12 @@ object Extensions {
     internal fun canUseAudioAnswer(id: String?): Boolean =
         id != null && (id == BuiltinAudioSources.YTM && builtinAudioEligible() || providing(Hook.AUDIO_SOURCE).any { (provider, _) -> provider == id })
 
+    /** At least one eligible audio source is active and not on cooldown. */
+    fun hasAvailableAudioSource(trackKey: String? = null): Boolean =
+        BuiltinAudioSources.beforeAccount(sourceLine(Action.AUDIO_SOURCE)).any { id ->
+            canUseAudioAnswer(id) && (id == BuiltinAudioSources.YTM || cooldown.reason(id) == null)
+        }
+
     /** The audio-source extensions on at launch are still being started. */
     fun starting(): Boolean = !audioStarted.isCompleted
 

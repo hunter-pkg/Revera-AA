@@ -40,9 +40,10 @@ internal class DashLive(
     /** The segments being fetched: a read of one waits for that fetch instead of starting another. */
     private val loading = HashMap<Int, FutureTask<ByteArray>>()
 
-    /** Fetches the first segment ahead, so the song starts without waiting for it. */
-    fun warm() {
-        if (segmentUrls.isNotEmpty() && synchronized(lock) { cached.isEmpty() }) segment(0)
+    /** Fetches the first segment ahead, so the song starts without waiting for it; returns newly fetched bytes. */
+    fun warm(): Long {
+        if (segmentUrls.isEmpty() || synchronized(lock) { cached.isNotEmpty() }) return 0L
+        return segment(0).size.toLong()
     }
 
     /**

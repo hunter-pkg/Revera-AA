@@ -54,6 +54,7 @@ object DataSaver {
         main.post {
             if (now) app.myspoti.host.android.MyspotiRuntime.suspendPlayer()
             else app.myspoti.host.android.MyspotiRuntime.resume()
+            com.music.spotui.di.LocalPlayer.networkPolicyChanged()
         }
     }
 
@@ -75,7 +76,7 @@ object DataSaver {
                     metered = !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
                     if (was && !metered) com.music.spotui.data.offline.OfflineCollections.onUnmetered(app)
                     // Wi-Fi and mobile data each have their own streaming level.
-                    if (was != metered) { com.music.spotui.data.preferences.applyStreamingQuality(app); com.music.spotui.extensions.Extensions.networkChanged() }
+                    if (was != metered) { com.music.spotui.data.preferences.applyStreamingQuality(app); com.music.spotui.extensions.Extensions.networkChanged(); com.music.spotui.di.LocalPlayer.networkPolicyChanged() }
                     changed()
                     if (hadWifi != wifi) com.music.spotui.data.preferences.LosslessWifiPref.networkChanged()
                 }
@@ -85,7 +86,7 @@ object DataSaver {
                     wifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true && !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
                     val was = metered
                     metered = cm.isActiveNetworkMetered
-                    if (was != metered) { com.music.spotui.data.preferences.applyStreamingQuality(app); com.music.spotui.extensions.Extensions.networkChanged() }
+                    if (was != metered) { com.music.spotui.data.preferences.applyStreamingQuality(app); com.music.spotui.extensions.Extensions.networkChanged(); com.music.spotui.di.LocalPlayer.networkPolicyChanged() }
                     changed()
                     if (hadWifi != wifi) com.music.spotui.data.preferences.LosslessWifiPref.networkChanged()
                 }

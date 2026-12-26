@@ -209,11 +209,18 @@ fun SettingsScreen(navController: NavController) {
                 onChecked = { com.music.spotui.di.VolumePlayback.setResume(it) },
             )
             OptionRow(
+                label = stringResource(R.string.auto_lossless_title),
+                detail = stringResource(R.string.auto_lossless_detail),
+                checked = com.music.spotui.data.preferences.AutoLosslessPref.on,
+                onChecked = { com.music.spotui.data.preferences.AutoLosslessPref.set(ctx, it) },
+            )
+            OptionRow(
                 label = stringResource(R.string.lossless_wifi_only_title),
                 detail = stringResource(R.string.lossless_wifi_only_detail),
                 checked = com.music.spotui.data.preferences.LosslessWifiPref.on,
                 onChecked = { com.music.spotui.data.preferences.LosslessWifiPref.set(ctx, it) },
             )
+            com.music.spotui.ui.components.ClassicPrefetchSettings()
             OptionRow(
                 label = stringResource(R.string.wait_extensions_title),
                 detail = stringResource(R.string.wait_extensions_detail),

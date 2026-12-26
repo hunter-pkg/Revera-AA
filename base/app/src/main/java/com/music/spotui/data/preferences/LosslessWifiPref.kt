@@ -12,8 +12,13 @@ object LosslessWifiPref {
         .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE).getBoolean(KEY, false))
         private set
 
+    val restrictsLossless: Boolean
+        get() = !AutoLosslessPref.on || (on && !com.music.spotui.data.DataSaver.wifi)
+
     fun allows(stream: AudioStream): Boolean = com.music.spotui.extensions.LosslessStreamingPolicy.allows(
-        stream, on, com.music.spotui.data.DataSaver.wifi,
+        stream,
+        wifiOnly = !AutoLosslessPref.on || on,
+        wifi = AutoLosslessPref.on && com.music.spotui.data.DataSaver.wifi,
     )
 
     fun set(context: Context, enabled: Boolean) {

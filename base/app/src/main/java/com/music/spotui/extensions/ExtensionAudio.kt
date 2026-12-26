@@ -169,6 +169,31 @@ object ExtensionAudio {
                 if (!Extensions.hasAudioSource() && !Extensions.awaitStarted(START_WAIT_MS)) return@withContext null
                 val info = Extensions.trackInfo(trackId, picked.title, picked.singer, picked.album, picked.durationMs.toLong(), picked.coverUri)
                 val stream = Extensions.audio(info) ?: return@withContext null
+                if (!com.music.spotui.data.preferences.LosslessWifiPref.allows(stream)) return@withContext null
+                if (com.music.spotui.data.preferences.AutoLosslessPref.on && stream.webVideoId == null) {
+                    val job = this.coroutineContext[kotlinx.coroutines.Job]
+                    val deadline = System.currentTimeMillis() + HANDOFF_WARM_MS
+                    val manifest = stream.manifest
+                    runCatching {
+                        if (manifest != null) {
+                            com.music.spotui.data.offline.DashLive.open(
+                                manifest, stream.headers, com.music.spotui.data.offline.OfflineDownloader.DownloadUa,
+                            ).warm()
+                        } else if (stream.transform == null && stream.url.isNotBlank() &&
+                            !com.music.spotui.data.offline.StreamHead.hasFresh(trackId, stream.url) &&
+                            !com.music.spotui.data.offline.ExtStreamCache.isCachedPrefix(
+                                com.music.spotui.di.Graph.app, uri(picked), com.music.spotui.data.offline.StreamHead.BYTES.toLong(),
+                            )
+                        ) {
+                            com.music.spotui.data.offline.StreamHead.fetch(
+                                trackId, stream.url, stream.headers, System.currentTimeMillis() + stream.keepMs(KEEP_MS),
+                            ) {
+                                job?.isActive != false && System.currentTimeMillis() < deadline &&
+                                    com.music.spotui.data.preferences.LosslessWifiPref.allows(stream)
+                            }
+                        }
+                    }
+                }
                 val (queue, index) = AudioRoute.queue(list, picked)
                 Handoff(queue.map(::localTrack), index, stream)
             }
@@ -180,6 +205,7 @@ object ExtensionAudio {
     private val warming = ConcurrentHashMap.newKeySet<String>()
     /** How long a song asked right after launch waits for the extensions to finish starting. */
     private const val START_WAIT_MS = 20_000L
+    private const val HANDOFF_WARM_MS = 2_500L
     /** Taps being answered ([playList]): asking ahead waits, the extension's one thread is theirs. */
     private val picking = java.util.concurrent.atomic.AtomicInteger()
 
@@ -190,6 +216,7 @@ object ExtensionAudio {
      */
     suspend fun warm(songs: List<SongsModel>) {
         if (!Extensions.hasAudioSource() || com.music.spotui.data.DataSaver.active || !OfflineStore.isOnline(com.music.spotui.di.Graph.app)) return
+        if (!com.music.spotui.data.preferences.PrefetchPref.allows(com.music.spotui.data.DataSaver.metered)) return
         if (com.music.spotui.di.SongPlayer.activeDevice.value != null) return
         val count = if (com.music.spotui.data.DataSaver.metered) 1 else 3
         songs.asSequence()
@@ -207,9 +234,31 @@ object ExtensionAudio {
                     } ?: return@forEach
                     if (!com.music.spotui.data.preferences.LosslessWifiPref.allows(a)) return@forEach
                     keep(s.spotifyTrackId, a)
-                    a.manifest?.let { m ->
+                    val manifest = a.manifest
+                    if (manifest != null) {
                         withContext(Dispatchers.IO) {
-                            runCatching { com.music.spotui.data.offline.DashLive.open(m, a.headers, com.music.spotui.data.offline.OfflineDownloader.DownloadUa).warm() }
+                            runCatching { com.music.spotui.data.offline.DashLive.open(manifest, a.headers, com.music.spotui.data.offline.OfflineDownloader.DownloadUa).warm() }
+                        }
+                    } else if (com.music.spotui.data.preferences.AutoLosslessPref.on && !com.music.spotui.data.DataSaver.metered &&
+                        a.transform == null && a.webVideoId == null && a.url.isNotBlank()
+                    ) {
+                        withContext(Dispatchers.IO) {
+                            val job = this.coroutineContext[kotlinx.coroutines.Job]
+                            val deadline = System.currentTimeMillis() + HANDOFF_WARM_MS
+                            if (!com.music.spotui.data.offline.StreamHead.hasFresh(s.spotifyTrackId, a.url) &&
+                                !com.music.spotui.data.offline.ExtStreamCache.isCachedPrefix(
+                                    com.music.spotui.di.Graph.app, uri(s), com.music.spotui.data.offline.StreamHead.BYTES.toLong(),
+                                )
+                            ) {
+                                runCatching {
+                                    com.music.spotui.data.offline.StreamHead.fetch(
+                                        s.spotifyTrackId, a.url, a.headers, System.currentTimeMillis() + a.keepMs(KEEP_MS),
+                                    ) {
+                                        job?.isActive != false && picking.get() == 0 && System.currentTimeMillis() < deadline &&
+                                            com.music.spotui.data.preferences.LosslessWifiPref.allows(a)
+                                    }
+                                }
+                            }
                         }
                     }
                 } finally {

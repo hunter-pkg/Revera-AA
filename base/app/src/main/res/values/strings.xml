@@ -83,4 +83,18 @@
     <string name="save_queue_include_current" tools:ignore="MissingTranslation">Include currently playing track</string>
     <string name="save_queue_include_upcoming" tools:ignore="MissingTranslation">Include upcoming context</string>
     <string name="save_queue_track_count" tools:ignore="MissingTranslation">%1$d tracks will be saved</string>
+    <string name="auto_lossless_title" tools:ignore="MissingTranslation">Automatic lossless</string>
+    <string name="auto_lossless_detail" tools:ignore="MissingTranslation">Preload and buffer lossless streams automatically for instant playback without switching gaps. Turn off to use standard quality.</string>
+    <string name="settings_prefetch_title" tools:ignore="MissingTranslation">Preload upcoming tracks</string>
+    <string name="settings_prefetch_detail" tools:ignore="MissingTranslation">Resolve and buffer upcoming queue tracks ahead of playback for gapless transitions on extension sources.</string>
+    <string name="settings_prefetch_mode_off" tools:ignore="MissingTranslation">Off</string>
+    <string name="settings_prefetch_mode_off_detail" tools:ignore="MissingTranslation">Load tracks only when they start playing.</string>
+    <string name="settings_prefetch_mode_wifi" tools:ignore="MissingTranslation">Wi-Fi only</string>
+    <string name="settings_prefetch_mode_wifi_detail" tools:ignore="MissingTranslation">Preload upcoming tracks on unmetered Wi-Fi networks only.</string>
+    <string name="settings_prefetch_mode_always" tools:ignore="MissingTranslation">Always</string>
+    <string name="settings_prefetch_mode_always_detail" tools:ignore="MissingTranslation">Preload on Wi-Fi and mobile data within a cellular bandwidth budget. Still pauses when Data Saver is on.</string>
+    <string name="settings_prefetch_depth_title" tools:ignore="MissingTranslation">Queue lookahead</string>
+    <string name="settings_prefetch_depth_detail" tools:ignore="MissingTranslation">How many upcoming tracks to resolve and warm ahead of the current song.</string>
+    <string name="settings_prefetch_depth_one" tools:ignore="MissingTranslation">1 track</string>
+    <string name="settings_prefetch_depth_many" tools:ignore="MissingTranslation">%1$d tracks</string>
 </resources>
