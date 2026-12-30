@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.33.0-beta.1
+
+- Public IMA Beta channel (`music.ima.beta`), installs side by side with stable IMA and receives beta updates only
+- Added Pass QR setup on Android TV (Welcome screen and TV Settings)
+- Fixed Pass QR receiver socket startup and TV D-pad focus layout
+
 ## 1.3.2
 
 * Fixed the Previous button failing to switch back to the previous track when a song falls back to Spotify playback.

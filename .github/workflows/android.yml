@@ -4,7 +4,7 @@ name: Android
 
 on:
   push:
-    branches: [master, main, "beta/**"]
+    branches: [master, main, dev, "beta/**"]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -148,12 +148,13 @@ jobs:
           MYSPOTI_KEY_PASSWORD: ${{ secrets.MYSPOTI_KEY_PASSWORD }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
-          if [[ "$VERSION" == *-* ]]; then
-            PATCH_NUM="${PATCH%%-*}"
-            VERSION_CODE="$((MAJOR * 100000 + MINOR * 1000 + PATCH_NUM))"
+          BASE="${VERSION%%-*}"
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
+          if [[ "$VERSION" == *-beta.* ]]; then
+            BETA_NUM="${VERSION##*-beta.}"
+            VERSION_CODE="$((10#$MAJOR * 10000000 + 10#$MINOR * 100000 + 10#$PATCH * 1000 + 10#$BETA_NUM))"
           else
-            VERSION_CODE="$((MAJOR * 100000 + MINOR * 1000 + PATCH))"
+            VERSION_CODE="$((10#$MAJOR * 100000 + 10#$MINOR * 1000 + 10#$PATCH))"
           fi
           # One build, every APK (ABI splits), same versionCode, named by :app:collectApks:
           # IMA-<version>-ARMv8.apk, -ARMv7.apk, -universal.apk, -TV.apk (betas: IMA-Beta-...).
@@ -170,9 +171,11 @@ jobs:
 
       - name: Verify release APKs
         run: |
+          EXPECTED_PKG="app.revera.aa"
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then EXPECTED_PKG="music.ima.beta"; fi
           for apk in app/build/release-apks/*.apk; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "package: name='app.revera.aa'"
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "package: name='$EXPECTED_PKG'"
           done
 
       # This version's section of CHANGELOG.md becomes the release description.

@@ -70,6 +70,7 @@ internal fun TvSettings(onBlackout: () -> Unit) {
         com.music.spotui.data.preferences.AccountProviderPref.id,
     ) { Extensions.savedSourceLine(Action.AUDIO_SOURCE) }
     val accountLabel = stringResource(R.string.sources_account)
+    var showPassReceive by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { runCatching { delay(80); first.requestFocus() } }
 
     LazyColumn(
@@ -147,6 +148,14 @@ internal fun TvSettings(onBlackout: () -> Unit) {
                 }
             }
         }
+        item("pass_receive") {
+            TvSettingsActionRow(
+                title = stringResource(R.string.pass_receive),
+                subtitle = stringResource(R.string.pass_receive_detail),
+                value = "QR",
+                onClick = { showPassReceive = true },
+            )
+        }
         item("signout") {
             TvSettingsActionRow(
                 title = stringResource(R.string.tv_settings_sign_out),
@@ -156,6 +165,7 @@ internal fun TvSettings(onBlackout: () -> Unit) {
             )
         }
     }
+    if (showPassReceive) com.music.spotui.pass.PassReceiveDialog { showPassReceive = false }
 }
 
 @Composable

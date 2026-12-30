@@ -31,6 +31,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,17 +89,19 @@ fun WelcomeScreen(onLogin: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(com.music.spotui.ui.theme.PageFill)) {
         Glow(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 28.dp, vertical = 24.dp)) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val tv = remember { com.music.spotui.ui.tv.Tv.isTv(ctx) }
+        Box(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 28.dp, vertical = if (tv) 16.dp else 24.dp)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+                modifier = Modifier.fillMaxWidth().align(Alignment.Center).then(if (tv) Modifier.verticalScroll(rememberScrollState()) else Modifier),
             ) {
                 Image(
                     painter = painterResource(R.drawable.ic_ima_brand),
                     contentDescription = null,
                     modifier = Modifier
-                        .size(120.dp)
+                        .size(if (tv) 84.dp else 120.dp)
                         .graphicsLayer {
                             val v = parts[0].value
                             alpha = v
@@ -106,39 +111,47 @@ fun WelcomeScreen(onLogin: () -> Unit) {
                         .clip(RoundedCornerShape(32.dp))
                         .background(Color.Black),
                 )
-                Spacer(Modifier.height(28.dp))
-                Text(stringResource(R.string.brand_name), color = AppText, fontFamily = AppSans, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp,
+                Spacer(Modifier.height(if (tv) 14.dp else 28.dp))
+                Text(stringResource(R.string.brand_name), color = AppText, fontFamily = AppSans, fontWeight = FontWeight.ExtraBold, fontSize = if (tv) 32.sp else 40.sp,
                     modifier = Modifier.rise(1))
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (tv) 8.dp else 12.dp))
                 Box(Modifier.rise(2)) { Features() }
-                Spacer(Modifier.height(52.dp))
+                Spacer(Modifier.height(if (tv) 26.dp else 52.dp))
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth().rise(3),
                 ) {
                 // A TV remote: the button takes the focus at once and shows it (a white ring); a
                 // focus with no look left nothing on screen to say what OK would do.
-                val ctx = androidx.compose.ui.platform.LocalContext.current
-                val tv = remember { com.music.spotui.ui.tv.Tv.isTv(ctx) }
-                // The account is chosen before any sign-in: Spotify's is no longer the first thing asked.
                 val choosesAccount = Onboarding.welcomeChoosesAccount(tv)
                 val focus = remember { androidx.compose.ui.focus.FocusRequester() }
                 var focused by remember { mutableStateOf(false) }
+                var passFocused by remember { mutableStateOf(false) }
+                var showPassReceive by remember { mutableStateOf(false) }
                 if (tv) LaunchedEffect(Unit) { delay(300); runCatching { focus.requestFocus() } }
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
+                    modifier = Modifier.then(if (tv) Modifier.widthIn(max = 420.dp) else Modifier).fillMaxWidth().height(if (tv) 50.dp else 54.dp)
                         .then(if (tv) Modifier.focusRequester(focus).onFocusChanged { focused = it.isFocused } else Modifier)
-                        .pressable(0.96f, onClick = onLogin)
-                        .clip(RoundedCornerShape(50))
+                        .pressable(0.96f, onClick = onLogin).clip(RoundedCornerShape(50))
                         .then(if (focused) Modifier.border(3.dp, Color.White, RoundedCornerShape(50)) else Modifier)
                         .background(Brush.horizontalGradient(listOf(Color(0xFF9B2FFF), Color(0xFFFF3B6B), Color(0xFFFF8C1A)))),
                 ) {
                     Text(stringResource(if (choosesAccount) R.string.welcome_start else R.string.welcome_login), color = Color.White, fontFamily = AppSans,
                         fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 }
+                if (tv) {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.widthIn(max = 420.dp).fillMaxWidth().height(46.dp)
+                            .onFocusChanged { passFocused = it.isFocused }.pressable(0.96f, onClick = { showPassReceive = true })
+                            .clip(RoundedCornerShape(50))
+                            .then(if (passFocused) Modifier.border(3.dp, Color.White, RoundedCornerShape(50)) else Modifier)
+                            .background(Color(0x2EFFFFFF)),
+                    ) { Text(stringResource(R.string.pass_sign_in_with_device), color = Color.White, fontFamily = AppSans, fontWeight = FontWeight.SemiBold, fontSize = 16.sp) }
+                }
+                if (showPassReceive) com.music.spotui.pass.PassReceiveDialog { showPassReceive = false }
                 // Spotify's sign-in is the account choice's to explain when it is not the next page.
                 if (!choosesAccount) Text(
                     stringResource(R.string.welcome_privacy),

@@ -4,6 +4,7 @@ import android.widget.Toast
 import app.myspoti.engine.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -44,15 +49,16 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** A QR code drawn module by module, black on white with its quiet zone. */
 @Composable
-fun PassQr(text: String, modifier: Modifier = Modifier) {
+fun PassQr(text: String, modifier: Modifier = Modifier, qrSize: androidx.compose.ui.unit.Dp = 240.dp) {
     val m = remember(text) { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, mapOf(EncodeHintType.MARGIN to 0)) }
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(14.dp)) {
-        Canvas(Modifier.size(240.dp)) {
+    Box(modifier.clip(RoundedCornerShape(12.dp)).background(Color.White).padding(12.dp)) {
+        Canvas(Modifier.size(qrSize)) {
             val cell = size.width / m.width
             for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y])
                 drawRect(Color.Black, Offset(x * cell, y * cell), Size(cell + 0.5f, cell + 0.5f))
@@ -68,34 +74,61 @@ fun PassQr(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun PassReceiveDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val app = remember(context) { context.applicationContext }
+    val tv = remember(context) { com.music.spotui.ui.tv.Tv.isTv(context) }
+    val main = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    val ref = remember { java.util.concurrent.atomic.AtomicReference<PassServer?>(null) }
+    val dead = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val cancelFocus = remember { FocusRequester() }
+    var cancelFocused by remember { mutableStateOf(false) }
     var invite by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var received by remember { mutableStateOf<String?>(null) }
-    DisposableEffect(Unit) {
+    fun closeAsync(s: PassServer?) { s?.let { Thread { runCatching { it.stop() } }.start() } }
+    DisposableEffect(Unit) { onDispose { dead.set(true); closeAsync(ref.getAndSet(null)) } }
+    LaunchedEffect(Unit) {
+        if (tv) { kotlinx.coroutines.delay(50); runCatching { cancelFocus.requestFocus() } }
         val name = android.os.Build.MODEL.orEmpty().ifBlank { "Android" }
-        val server = runCatching {
-            PassServer(name, onPayload = { PassAndroid.apply(context.applicationContext, it) }, onDone = { p ->
-                if (p != null) { received = p.from.ifBlank { "?" }; PassAndroid.restart(context.applicationContext) }
-            }).start()
-        }.getOrNull()
-        if (server == null) failed = true else invite = server.invite.toText()
-        onDispose { server?.stop() }
+        val s = withContext(Dispatchers.IO + NonCancellable) {
+            val srv = runCatching {
+                PassServer(name, onPayload = { PassAndroid.apply(app, it) }, onDone = { p ->
+                    if (p != null) { main.post { received = p.from.ifBlank { "?" } }; PassAndroid.restart(app) }
+                }).start()
+            }.getOrNull()
+            if (srv != null && dead.get()) { runCatching { srv.stop() }; null } else srv
+        }
+        if (dead.get()) { closeAsync(s); return@LaunchedEffect }
+        if (s == null) failed = true else {
+            ref.set(s)
+            if (dead.get()) { closeAsync(ref.getAndSet(null)); return@LaunchedEffect }
+            invite = s.invite.toText()
+        }
+        if (tv) runCatching { cancelFocus.requestFocus() }
     }
+    val qrSize = if (tv) 188.dp else 240.dp
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
-            Modifier.widthIn(max = 420.dp).padding(24.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C1C1E)).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.widthIn(max = if (tv) 480.dp else 420.dp).padding(if (tv) 14.dp else 24.dp)
+                .clip(RoundedCornerShape(20.dp)).background(Color(0xFF1C1C1E)).padding(if (tv) 18.dp else 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (tv) 10.dp else 14.dp),
         ) {
-            Text(stringResource(R.string.pass_receive_title), color = Color.White, fontSize = 20.sp, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.pass_receive_title), color = Color.White, fontSize = if (tv) 19.sp else 20.sp, textAlign = TextAlign.Center)
             when {
                 received != null -> Text(stringResource(R.string.pass_received, received!!), color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center)
                 failed -> Text(stringResource(R.string.pass_no_network), color = Color(0xFFFF8A80), fontSize = 15.sp, textAlign = TextAlign.Center)
                 else -> {
-                    invite?.let { PassQr(it) }
-                    Text(stringResource(R.string.pass_receive_hint), color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    invite?.let { PassQr(it, qrSize = qrSize) } ?: Box(Modifier.size(qrSize + 24.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(34.dp))
+                    }
+                    Text(stringResource(R.string.pass_receive_hint), color = Color.White.copy(alpha = 0.7f), fontSize = if (tv) 13.sp else 14.sp, textAlign = TextAlign.Center)
                 }
             }
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = if (tv) Modifier.focusRequester(cancelFocus).onFocusChanged { cancelFocused = it.isFocused }
+                    .clip(RoundedCornerShape(50)).background(if (cancelFocused) Color.White else Color(0x26FFFFFF))
+                    .then(if (cancelFocused) Modifier.border(2.dp, Color.White, RoundedCornerShape(50)) else Modifier) else Modifier,
+            ) { Text(stringResource(android.R.string.cancel), color = if (tv && cancelFocused) Color.Black else Color.White) }
         }
     }
 }

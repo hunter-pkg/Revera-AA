@@ -50,9 +50,18 @@ android {
     val version = rootProject.extra["reveraVersionName"] as String
     // "-beta" as in UpdateChecker.isBeta, one predicate for the app id, the label and the log stripping.
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
+    val publicBeta = findProperty("appVersionName") != null && version.contains("-beta")
     defaultConfig {
-        applicationId = if (automixLab) "app.revera.automixlab" else "app.revera.aa"
-        manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA"
+        applicationId = when {
+            automixLab -> "app.revera.automixlab"
+            publicBeta -> "music.ima.beta"
+            else -> "app.revera.aa"
+        }
+        manifestPlaceholders["appLabel"] = when {
+            automixLab -> "IMA Mix Lab"
+            publicBeta -> "IMA Beta"
+            else -> "IMA"
+        }
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
         minSdk = 29
