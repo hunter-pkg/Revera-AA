@@ -5,7 +5,7 @@ name: Android
 on:
   push:
     branches: [master, main, dev, "beta/**"]
-    tags: ["v*", "tv-android9*"]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -27,7 +27,7 @@ defaults:
 
 jobs:
   build:
-    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -228,66 +228,3 @@ jobs:
               git push origin main
             fi
           fi
-
-  tv_android9_release:
-    if: startsWith(github.ref, 'refs/tags/tv-android9')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: android-actions/setup-android@v4
-        with:
-          packages: "platforms;android-37.0 build-tools;36.0.0"
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Signing material
-        env:
-          MYSPOTI_KEYSTORE_BASE64: ${{ secrets.MYSPOTI_KEYSTORE_BASE64 }}
-        run: |
-          test -n "$MYSPOTI_KEYSTORE_BASE64" || exit 1
-          mkdir -p keystore
-          printf '%s' "$MYSPOTI_KEYSTORE_BASE64" | base64 --decode > keystore/release.keystore
-          chmod 600 keystore/release.keystore
-      - name: Restore debug keystore
-        env:
-          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/debug.keystore"
-          fi
-      - name: Build Android 9 TV APKs
-        env:
-          MYSPOTI_KEYSTORE: ${{ github.workspace }}/base/keystore/release.keystore
-          MYSPOTI_KEYSTORE_PASSWORD: ${{ secrets.MYSPOTI_KEYSTORE_PASSWORD }}
-          MYSPOTI_KEY_ALIAS: ${{ secrets.MYSPOTI_KEY_ALIAS }}
-          MYSPOTI_KEY_PASSWORD: ${{ secrets.MYSPOTI_KEY_PASSWORD }}
-        run: |
-          ./gradlew :app:assembleRelease --max-workers=2             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"             -Dkotlin.daemon.jvmargs="-Xmx4g"             -Pkotlin.daemon.jvmargs="-Xmx4g"             -PappVersionName="1.3.2-tv9"             -PappVersionCode="103002"             -PupdateRepo="$GITHUB_REPOSITORY"
-          mkdir -p app/build/release-apks
-          cp app/build/outputs/apk/release/app-universal-release.apk app/build/release-apks/IMA-Android9-TV.apk
-          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk app/build/release-apks/IMA-Android9-TV-ARMv7.apk
-      - name: Verify Android 9 TV APKs
-        run: |
-          for apk in app/build/release-apks/*.apk; do
-            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "package: name='app.revera.aa'"
-            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "sdkVersion:'28'"
-          done
-      - uses: softprops/action-gh-release@v3
-        with:
-          name: "IMA for Android 9 TV (Legacy)"
-          body: |
-            Standalone Android TV build for older Android 9 (SDK 28) TVs including Xiaomi Mi TV 4i.
-
-            * Includes Pass QR setup on the TV Welcome screen and TV Settings
-            * Fixes Android 9 Cyrillic regex playback crash and guards Android 10 APIs
-            * Use `IMA-Android9-TV-ARMv7.apk` for 32 bit TVs like Mi TV 4i, or `IMA-Android9-TV.apk` for universal compatibility
-          files: base/app/build/release-apks/*.apk
-          fail_on_unmatched_files: true
-          prerelease: false
-          make_latest: "false"
