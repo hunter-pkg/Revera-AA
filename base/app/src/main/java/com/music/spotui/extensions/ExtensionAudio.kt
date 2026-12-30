@@ -86,6 +86,7 @@ object ExtensionAudio {
         known[trackId] = Known(stream)
         answers.intValue++
         Saved.put(trackId, stream)
+        com.music.spotui.widget.MusicWidgetHub.refreshQuality()
     }
 
     /**

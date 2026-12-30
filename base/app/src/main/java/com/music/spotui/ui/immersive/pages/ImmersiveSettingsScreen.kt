@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -82,7 +83,7 @@ import com.music.spotui.ui.screens.shareDiagnosticReport
 import kotlinx.coroutines.launch
 
 /** Where the Immersive Settings are: the list of categories, one category, or a choice inside it. */
-internal enum class SettingsPage { Root, Playback, Prefetch, Sources, Lyrics, StreamingWifi, StreamingCell, Crossfade, NormalizeVolume, Downloads, DownloadQuality, Storage, Data, Display, Look, Rotation, Language, LyricsLanguage, App, Accounts, Library, Wallpaper, Themes }
+internal enum class SettingsPage { Root, Playback, Prefetch, Sources, Lyrics, StreamingWifi, StreamingCell, Crossfade, NormalizeVolume, Downloads, DownloadQuality, Storage, Data, Display, Widgets, Look, Rotation, Language, LyricsLanguage, App, Accounts, Library, Wallpaper, Themes }
 
 private val StreamingChoices = listOf(
     Triple(StreamingQuality.AUTO, R.string.quality_streaming_auto, R.string.quality_streaming_auto_detail),
@@ -159,6 +160,7 @@ fun ImmersiveSettingsScreen(navController: NavController) {
             SettingsPage.Storage -> StoragePage(back)
             SettingsPage.Data -> DataPage(back)
             SettingsPage.Display -> DisplayPage(open, back)
+            SettingsPage.Widgets -> WidgetsPage(back)
             SettingsPage.Look -> LookPage(back)
             SettingsPage.Rotation -> RotationPage(back)
             SettingsPage.Language -> LanguagePage(back)
@@ -245,6 +247,7 @@ private fun SettingsRoot(navController: NavController, open: (SettingsPage) -> U
         }
         immersiveGroup("more") {
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_display), icon = Icons.Rounded.Palette, chevron = true, onClick = { open(SettingsPage.Display) }) }
+            row { ImmersiveGroupRow(stringResource(R.string.settings_section_widgets), icon = Icons.Rounded.Widgets, chevron = true, onClick = { open(SettingsPage.Widgets) }) }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_data), icon = Icons.Rounded.SignalCellularAlt, chevron = true, onClick = { open(SettingsPage.Data) }) }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_storage), icon = Icons.Rounded.Storage, chevron = true, onClick = { open(SettingsPage.Storage) }) }
             row { ImmersiveGroupRow(stringResource(R.string.settings_section_app), icon = Icons.Rounded.Info, chevron = true, onClick = { open(SettingsPage.App) }) }
@@ -1303,6 +1306,79 @@ private fun AccentRow(look: com.music.spotui.data.preferences.Look) {
                         .clip(CircleShape).background(a.color)
                         .then(if (selected) Modifier.border(3.dp, Immersive.Text, CircleShape) else Modifier)
                         .clickable { com.music.spotui.data.api.SupportReminder.setAccent(ctx, look, a) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetsPage(back: () -> Unit) {
+    val ctx = LocalContext.current
+    ImmersivePage(title = stringResource(R.string.settings_section_widgets), onBack = back) {
+        immersiveGroup("options") {
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_widget_quality_title),
+                    checked = com.music.spotui.data.preferences.WidgetPrefs.showQuality,
+                    onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowQuality(ctx, it) },
+                    detail = stringResource(R.string.settings_widget_quality_detail),
+                )
+            }
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_widget_lyrics_title),
+                    checked = com.music.spotui.data.preferences.WidgetPrefs.showLyrics,
+                    onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowLyrics(ctx, it) },
+                    detail = stringResource(R.string.settings_widget_lyrics_detail),
+                )
+            }
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_widget_swap_title),
+                    checked = com.music.spotui.data.preferences.WidgetPrefs.swapDashboardSections,
+                    onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setSwapDashboardSections(ctx, it) },
+                    detail = stringResource(R.string.settings_widget_swap_detail),
+                )
+            }
+            row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_widget_cover_title),
+                    checked = com.music.spotui.data.preferences.WidgetPrefs.showCover,
+                    onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowCover(ctx, it) },
+                    detail = stringResource(R.string.settings_widget_cover_detail),
+                )
+            }
+        }
+        immersiveGroup("add") {
+            for ((labelRes, detailRes, cls) in listOf(
+                Triple(R.string.settings_widget_add_mini, R.string.widget_compact_description, com.music.spotui.widget.CompactPlayerWidget::class.java),
+                Triple(R.string.settings_widget_add_bar, R.string.widget_quality_lyrics_description, com.music.spotui.widget.QualityLyricsWidget::class.java),
+                Triple(R.string.settings_widget_add_dashboard, R.string.widget_dashboard_description, com.music.spotui.widget.DashboardWidget::class.java),
+            )) {
+                row {
+                    ImmersiveGroupRow(
+                        stringResource(labelRes),
+                        detail = stringResource(detailRes),
+                        onClick = {
+                            if (!com.music.spotui.widget.MusicWidgetHub.requestPin(ctx, cls)) {
+                                android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_widget_pin_unsupported), android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                    )
+                }
+            }
+        }
+        immersiveGroup("actions") {
+            row {
+                ImmersiveGroupRow(
+                    stringResource(R.string.settings_widget_refresh_title),
+                    icon = Icons.Rounded.Refresh,
+                    detail = stringResource(R.string.settings_widget_refresh_detail),
+                    onClick = {
+                        com.music.spotui.widget.MusicWidgetHub.forceRefresh(ctx)
+                        android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_widget_refreshed), android.widget.Toast.LENGTH_SHORT).show()
+                    },
                 )
             }
         }

@@ -30,6 +30,7 @@ class MyspotiApplication : Application() {
         com.music.spotui.data.MediaCacheStartup.prepareSession(this)
         Graph.init(this)
         SongPlayer.attachEngine(Graph.currentSongState)
+        com.music.spotui.widget.MusicWidgetHub.onWidgetUpdated(this)
         // Headphones or Bluetooth gone: pause rather than play on the speaker.
         com.music.spotui.di.NoisyAudio.register(this)
         com.music.spotui.di.VolumePlayback.register(this)

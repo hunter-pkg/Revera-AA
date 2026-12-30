@@ -484,6 +484,7 @@ object SongPlayer {
         // every 3 s, waking the main thread: it sleeps then, and a pushed state or a Connect device
         // wakes it (the long timeout is only a net against a missed wake).
         scope.launch { androidx.compose.runtime.snapshotFlow { _activeDevice.value }.collect { refreshWake.trySend(Unit) } }
+        scope.launch { androidx.compose.runtime.snapshotFlow { _queue.value }.collect { com.music.spotui.widget.MusicWidgetHub.onQueueChanged(widgetUpcomingItems()) } }
         scope.launch {
             var lastRead = 0L
             while (true) {
@@ -1042,6 +1043,28 @@ object SongPlayer {
             artist = artist,
             coverUrl = cover,
             playing = isPlaying() && !ad)
+        com.music.spotui.widget.MusicWidgetHub.update(
+            context = Graph.app,
+            uri = if (ad) "" else _nowPlaying.value.uri,
+            title = title,
+            artist = artist,
+            album = if (ad) "" else rawAlbum,
+            coverUrl = cover,
+            playing = isPlaying() && !ad,
+            ad = ad,
+            durationMs = if (ad) 0L else getDuration(),
+            positionMs = if (ad) 0L else getCurrentPosition(),
+            queueItems = if (ad) emptyList() else widgetUpcomingItems(),
+        )
+    }
+
+    private fun widgetUpcomingItems(): List<QueueItem> {
+        val currentUri = _nowPlaying.value.uri
+        val queuedAndNext = _queue.value.let { it.queued + it.nextUp }
+            .filter { it.song.title.isNotBlank() && (currentUri.isBlank() || it.uri != currentUri) }
+        if (queuedAndNext.isNotEmpty()) return queuedAndNext.take(2)
+        val fallback = _nowPlaying.value.next?.takeIf { it.title.isNotBlank() } ?: return emptyList()
+        return listOf(QueueItem(song = fallback, uri = fallback.url, uid = _nowPlaying.value.contextUri, provider = CONTEXT_FALLBACK_PROVIDER))
     }
 
     /** The hidden songs ("Not interested") skipped in a row; one met twice means the list holds nothing else. */
