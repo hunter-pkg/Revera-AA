@@ -59,7 +59,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.navigation.compose.rememberNavController
+import com.music.spotui.ui.immersive.player.rememberImmersivePlayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -136,13 +142,23 @@ fun TvApp() {
     val open: (TvPage) -> Unit = { pages += it }
     val played: () -> Unit = { select(TvTab.NowPlaying) }
 
+    val context = LocalContext.current
+    val activity = remember(context) {
+        var c = context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        c as? android.app.Activity
+    }
     BackHandler(enabled = blackout) { blackout = false }
     BackHandler(enabled = !blackout && pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
     BackHandler(enabled = !blackout && pages.isEmpty() && tab == TvTab.NowPlaying) { tab = from }
     BackHandler(enabled = !blackout && pages.isEmpty() && (tab == TvTab.Library || tab == TvTab.Search || tab == TvTab.Extensions || tab == TvTab.Settings)) { tab = TvTab.Home }
+    BackHandler(enabled = !blackout && pages.isEmpty() && tab == TvTab.Home) {
+        SongPlayer.stop()
+        activity?.finish()
+    }
 
     Box(Modifier.fillMaxSize()) {
-        TvFrame(tab, ::select) {
+        TvFrame(tab, ::select, miniPlayer = { if (tab != TvTab.NowPlaying) TvMiniPlayer({ select(TvTab.NowPlaying) }, it) }) {
             when {
                 // The player's artist opens over the tab it was opened from.
                 tab == TvTab.NowPlaying -> TvNowPlaying(
@@ -181,7 +197,12 @@ fun TvApp() {
 
 /** The page of [tab] under the floating bar of tabs. */
 @Composable
-internal fun TvFrame(tab: TvTab, onSelect: (TvTab) -> Unit, page: @Composable () -> Unit) {
+internal fun TvFrame(
+    tab: TvTab,
+    onSelect: (TvTab) -> Unit,
+    miniPlayer: @Composable (Modifier) -> Unit = {},
+    page: @Composable () -> Unit,
+) {
     val labels = mapOf(
         TvTab.Home to stringResource(R.string.navigationbar_musicappitems_home_title),
         TvTab.Library to stringResource(R.string.aa_library),
@@ -194,6 +215,69 @@ internal fun TvFrame(tab: TvTab, onSelect: (TvTab) -> Unit, page: @Composable ()
         // The player runs under the bar to the top of the screen; the other pages start below it.
         Box(Modifier.fillMaxSize().padding(top = if (tab == TvTab.NowPlaying) 0.dp else TvBarHeight)) { page() }
         TvTopBar(tab, labels, onSelect, Modifier.align(Alignment.TopCenter))
+        miniPlayer(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun TvMiniPlayer(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val bridge = rememberImmersivePlayer(rememberNavController())
+    val state = bridge.state
+    val actions = bridge.actions
+    if (state.title.isBlank()) return
+    var infoFocused by remember { mutableStateOf(false) }
+    Row(
+        modifier
+            .padding(horizontal = TvSpace.start, vertical = 12.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xF0181A1F))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (infoFocused) TvOnSurface else Color.Transparent)
+                .onFocusChanged { infoFocused = it.isFocused }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TvCover(state.coverUrl, Modifier.size(44.dp), RoundedCornerShape(8.dp), seed = state.title)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    state.title,
+                    style = TvType.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (infoFocused) TvInverseOnSurface else Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (state.artist.isNotBlank()) {
+                    Text(
+                        state.artist,
+                        style = TvType.bodySmall,
+                        color = if (infoFocused) TvInverseOnSurface.copy(alpha = 0.7f) else TvSubtle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        TvIconButton(Icons.Default.SkipPrevious, stringResource(R.string.immersive_player_previous), size = 40.dp, onClick = actions.previous)
+        TvIconButton(
+            if (state.playing) Icons.Default.Pause else Icons.Default.PlayArrow,
+            stringResource(if (state.playing) R.string.immersive_player_pause else R.string.immersive_player_play),
+            size = 46.dp,
+            tint = Color.Black,
+            base = Color.White,
+            onClick = actions.playPause,
+        )
+        TvIconButton(Icons.Default.SkipNext, stringResource(R.string.immersive_player_next), size = 40.dp, onClick = actions.next)
     }
 }
 
@@ -204,7 +288,18 @@ private fun TvHome(onOpen: (TvPage) -> Unit) {
     val home by vm.home.collectAsState()
     val feed = (home as? Response.Success)?.data
     when {
-        feed == null && home is Response.Loading -> TvShelfSkeleton(hero = true)
+        feed == null && home is Response.Loading -> Box(Modifier.fillMaxSize()) {
+            TvShelfSkeleton(hero = true)
+            Row(
+                Modifier.align(Alignment.Center).clip(RoundedCornerShape(50)).background(Color(0xE6181A1F))
+                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                CircularProgressIndicator(color = TvAccent, strokeWidth = 3.dp, modifier = Modifier.size(24.dp))
+                Text("Loading…", style = TvType.titleSmall, color = Color.White, fontWeight = FontWeight.Medium)
+            }
+        }
         feed == null -> TvRetry { vm.retry() }
         else -> TvHomeShelves(feed.greeting, feed.sections, onOpen)
     }
@@ -229,7 +324,7 @@ internal fun TvHomeShelves(greeting: String, feedSections: List<HomeSection>, on
     }
     val featured = remember(sections) { sections.firstOrNull()?.items?.take(5).orEmpty() }
     val first = remember { FocusRequester() }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(TvSpace.section - 12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(TvSpace.section - 12.dp)) {
         if (featured.isNotEmpty()) item(key = "featured") {
             TvHero(featured.map { TvHeroItem(it.name, it.subtitleText(), kinds.of(it), it.imageUrl) },
                 Modifier.padding(horizontal = TvSpace.start).focusRequester(first)) { i -> featured.getOrNull(i)?.page(likedName)?.let(onOpen) }

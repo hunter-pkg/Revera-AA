@@ -150,34 +150,11 @@ internal fun TvPlayerScreen(
     panel: @Composable (queue: Boolean, Modifier) -> Unit,
 ) {
 
-    var chromeVisible by remember { mutableStateOf(true) }
-    var lastNavMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(chromeVisible, lastNavMs, state.playing) {
-        if (!chromeVisible || !state.playing) return@LaunchedEffect
-        while (isActive) {
-            delay(500)
-            if (System.currentTimeMillis() - lastNavMs > CHROME_HIDE_MS) { chromeVisible = false; break }
-        }
-    }
-    // Into idle slowly, back at once: the controls are there the moment the remote is touched.
-    val idle by animateFloatAsState(
-        if (chromeVisible) 0f else 1f,
-        if (chromeVisible) tween(240, easing = FastOutSlowInEasing) else tween(1600, easing = FastOutSlowInEasing),
-        label = "idle",
-    )
-    val chromeAlpha = 1f - idle
+    val idle = 0f
+    val chromeAlpha = 1f
     var queue by remember { mutableStateOf(false) }
 
-    Box(
-        Modifier.fillMaxSize().background(TvBg).onPreviewKeyEvent { e ->
-            if (e.type == KeyEventType.KeyDown) {
-                lastNavMs = System.currentTimeMillis()
-                // The first press only brings the controls back: focus does not also jump.
-                if (!chromeVisible) { chromeVisible = true; return@onPreviewKeyEvent true }
-            }
-            false
-        },
-    ) {
+    Box(Modifier.fillMaxSize().background(TvBg)) {
         MeshGradientBackground(palette, Modifier.fillMaxSize(), trackKey = state.title)
         // Darker towards the right, where the lyrics are read, and at the bottom.
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color(0x33000000), 0.45f to Color(0x55000000), 1f to Color(0xAA000000))))
@@ -207,7 +184,7 @@ internal fun TvPlayerScreen(
             TvClock(Modifier)
         }
 
-        Row(Modifier.fillMaxSize().padding(horizontal = 72.dp, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(64.dp)) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 72.dp, vertical = 24.dp), horizontalArrangement = Arrangement.spacedBy(64.dp)) {
             Column(
                 Modifier.width(380.dp).fillMaxHeight().graphicsLayer {
                     // Idle, the controls still hold their space: the group eases down a little so the
@@ -220,17 +197,17 @@ internal fun TvPlayerScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Crossfade(state.coverUrl, animationSpec = tween(800), label = "cover") { url ->
-                    TvCover(url, Modifier.size(260.dp).shadow(32.dp, RoundedCornerShape(18.dp)), RoundedCornerShape(18.dp), seed = state.title)
+                    TvCover(url, Modifier.size(228.dp).shadow(32.dp, RoundedCornerShape(18.dp)), RoundedCornerShape(18.dp), seed = state.title)
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(12.dp))
                 TvMarquee(state.title, 26.sp, FontWeight.Bold, Color.White)
                 // The artist opens its page (the first one of the credit on a TV, no chooser).
                 Box(Modifier.fillMaxWidth().tvPill(RoundedCornerShape(8.dp), focusedFill = Color(0x1FFFFFFF), focusedScale = 1f, onClick = onArtist)) { TvMarquee(state.artist, 18.sp, FontWeight.Medium, TvAccent) }
                 // Where the sound goes when it is not this TV (Spotify Connect).
                 state.deviceName?.let { Text(it, color = TvSubtle, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp)) }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(12.dp))
                 TvTransport(state, actions, Modifier.graphicsLayer { alpha = chromeAlpha })
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(12.dp))
                 TvSeekBar(state, actions, Modifier.graphicsLayer { alpha = chromeAlpha })
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
