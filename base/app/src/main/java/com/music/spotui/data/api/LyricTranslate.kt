@@ -63,8 +63,8 @@ object LyricTranslate {
                 translated[i].isNotBlank() && it != translated[i].trim() }
         }
 
-    private val CYRILLIC = Regex("\\p{IsCyrillic}")
-    private val NON_CYRILLIC = Regex("[^\\p{IsCyrillic}]+")
+    private val CYRILLIC = Regex("[\\u0400-\\u052F\\u2DE0-\\u2DFF\\uA640-\\uA69F]")
+    private val NON_CYRILLIC = Regex("[^\\u0400-\\u052F\\u2DE0-\\u2DFF\\uA640-\\uA69F]+")
     internal data class Response(val text: String, val sourceLanguage: String?)
 
     /**

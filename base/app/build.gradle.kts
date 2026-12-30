@@ -64,7 +64,7 @@ android {
         }
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
-        minSdk = 29
+        minSdk = 28
         targetSdk = 36
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
         versionCode = rootProject.extra["reveraVersionCode"] as Int

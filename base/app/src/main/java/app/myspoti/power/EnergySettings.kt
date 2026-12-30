@@ -40,17 +40,23 @@ object EnergySettings {
     }
 
     private fun watchHeat(application: Application) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
         val pm = application.getSystemService(android.os.PowerManager::class.java) ?: return
-        runCatching {
-            pm.addThermalStatusListener(application.mainExecutor) { status ->
-                latestThermal = status
-                handler.removeCallbacks(release)
-                if (status >= android.os.PowerManager.THERMAL_STATUS_MODERATE) {
-                    if (!hot) { hot = true; refresh() }
-                } else if (hot) {
-                    handler.postDelayed(release, RELEASE_DELAY_MS)
-                }
+        ThermalApi29.register(application, pm) { status ->
+            latestThermal = status
+            handler.removeCallbacks(release)
+            if (status >= android.os.PowerManager.THERMAL_STATUS_MODERATE) {
+                if (!hot) { hot = true; refresh() }
+            } else if (hot) {
+                handler.postDelayed(release, RELEASE_DELAY_MS)
             }
+        }
+    }
+
+    @android.annotation.TargetApi(android.os.Build.VERSION_CODES.Q)
+    private object ThermalApi29 {
+        fun register(application: Application, pm: android.os.PowerManager, onChange: (Int) -> Unit) {
+            runCatching { pm.addThermalStatusListener(application.mainExecutor) { status -> onChange(status) } }
         }
     }
 
