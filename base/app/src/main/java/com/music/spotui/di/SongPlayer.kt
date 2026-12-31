@@ -2587,14 +2587,14 @@ object SongPlayer {
     internal fun hasSongAfter(): Boolean =
         _nowPlaying.value.next != null || (_queue.value.queued + _queue.value.nextUp).isNotEmpty()
 
-    internal fun playColdStepFromNative(forward: Boolean) {
+    internal fun playColdStepFromNative(forward: Boolean, immediate: Boolean = false) {
         main.post {
             val np = _nowPlaying.value
             val q = _queue.value
             val target = if (forward) {
                 np.next ?: (q.queued + q.nextUp).firstOrNull()?.song
             } else {
-                if (getCurrentPosition() > 3_000L) {
+                if (!immediate && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && getCurrentPosition() > 3_000L) {
                     seekTo(0L)
                     return@post
                 }
@@ -3729,16 +3729,26 @@ object SongPlayer {
         return "shuffle=${api.player.state.value?.shuffle} next=[$up]"
     }
 
-    fun previous(by: String = "user") {
+    private var mixedRestartAtMs = 0L
+    private var mixedRestartUri = ""
+    fun previous(by: String = "user") = previousInternal(by = by, immediate = com.music.spotui.data.preferences.ImmediatePreviousPref.on)
+    private fun previousInternal(by: String, immediate: Boolean) {
         AppLog.d("previous asked by $by")
         userActed()
         Haptics.click()
         if (MixedPlaylistQueue.active) {
-            if (getCurrentPosition() > 3_000L) seekTo(0L) else MixedPlaylistQueue.step(forward = false)
+            val nowElapsed = SystemClock.elapsedRealtime()
+            val curUri = _nowPlaying.value.uri
+            val recentRestart = mixedRestartUri == curUri && nowElapsed - mixedRestartAtMs <= 3_000L
+            if (!immediate && getCurrentPosition() > 3_000L && !recentRestart) {
+                mixedRestartAtMs = nowElapsed; mixedRestartUri = curUri; seekTo(0L)
+            } else {
+                mixedRestartAtMs = 0L; mixedRestartUri = ""; MixedPlaylistQueue.step(forward = false)
+            }
             return
         }
-        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) { YtmWebPlayback.step(false); return }
-        if (stepWhileRoutingOrCold(forward = false)) return
+        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) { YtmWebPlayback.step(false, restartAllowed = !immediate); return }
+        if (stepWhileRoutingOrCold(forward = false, restartAllowed = !immediate)) return
         if (LocalPlayer.active.value) {
             val curLocal = LocalPlayer.current()
             val curTrackId = curLocal?.let { LocalPlayer.spotifyIdOf(it) }
@@ -3751,6 +3761,7 @@ object SongPlayer {
                 positionMs = LocalPlayer.position(),
                 recentRestart = recentRestart,
                 canPlayOnSpotify = canPlayOnSpotify,
+                immediate = immediate,
             )) {
                 com.music.spotui.extensions.AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK -> {
                     if (MyspotiRuntime.host.licenseLimited()) {
@@ -3788,13 +3799,13 @@ object SongPlayer {
                 }
                 com.music.spotui.extensions.AudioRoute.LocalPrevAction.DELEGATE_LOCAL -> {
                     localFallbackRestartAtMs = 0L
-                    LocalPlayer.previous()
+                    if (immediate) LocalPlayer.previousItem() else LocalPlayer.previous()
                     return
                 }
             }
         }
         cancelRepeatOnce("previous")
-        if (getCurrentPosition() <= 3_000) com.music.spotui.extensions.Extensions.skipAsked("backward")
+        if (immediate || getCurrentPosition() <= 3_000) com.music.spotui.extensions.Extensions.skipAsked("backward")
         if (MyspotiRuntime.host.licenseLimited()) {
             android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.spotify_limited, android.widget.Toast.LENGTH_SHORT).show()
             return
@@ -3828,7 +3839,7 @@ object SongPlayer {
         armExtensionReentry(leftId)
         val nowElapsed = SystemClock.elapsedRealtime()
         val recentRestart = nowElapsed - fallbackRestartAtMs <= 3_000L
-        val stepBack = getCurrentPosition() <= 3_000L || recentRestart
+        val stepBack = immediate || getCurrentPosition() <= 3_000L || recentRestart
         val savedMatch = if (_activeDevice.value == null && !routing) {
             fallbackPrev?.takeIf { it.first == leftId && it.second.isNotEmpty() }
         } else null
@@ -3867,7 +3878,7 @@ object SongPlayer {
             } else _nowPlaying.value.prev?.let { t ->
                 fallbackRestartAtMs = 0L
                 val songs = listOf(t) + upcomingSongs(_queue.value.current ?: t).filter { it.spotifyTrackId != t.spotifyTrackId }
-                if (backToExtensions(t, leftId, songs, forward = false) { intendPlaying(); transport(pullBack = false) { api.player.previous() } }) return
+                if (backToExtensions(t, leftId, songs, forward = false) { intendPlaying(); transport(pullBack = false) { MyspotiRuntime.spotify.player.previous(immediate = immediate) } }) return
             }
         } else if (savedMatch != null) {
             fallbackRestartAtMs = nowElapsed
@@ -3881,10 +3892,10 @@ object SongPlayer {
             pendingSkip = 0
             pendingTrackId = null
             pendingItemUri = null
-            NativeAudio.skipPrevQueued()
+            NativeAudio.skipPrevQueued(immediate = immediate)
             return
         }
-        transport(waitReady = !stateSeen, checkAfter = true, pullBack = false) { api.player.previous() }
+        transport(waitReady = !stateSeen, checkAfter = true, pullBack = false) { MyspotiRuntime.spotify.player.previous(immediate = immediate) }
     }
 
     /** Tracks shufflePlay plays without a context: the first one, plus up to 49 queued. */
@@ -4220,21 +4231,7 @@ object SongPlayer {
     /** The in-app swipe and button: [next], which shows the song it lands on at once. */
     fun swipeNext() = next()
 
-    fun swipePrevious() {
-        userActed()
-        Haptics.click()
-        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) {
-            YtmWebPlayback.step(false, restartAllowed = false); return
-        }
-        if (stepWhileRoutingOrCold(forward = false, restartAllowed = false)) return
-        if (LocalPlayer.active.value) { LocalPlayer.previousItem(); return }
-        val np = _nowPlaying.value
-        val target = np.prev ?: return
-        val uri = target.url.takeIf { it.startsWith("spotify:") || it.startsWith("episode:") || it.startsWith("chapter:") }
-            ?: target.spotifyTrackId.takeIf { it.isNotBlank() }?.let { SPOTIFY_TRACK_PREFIX + it } ?: return
-        cancelBurst()
-        playSong(uri, contextUri = np.contextUri.ifBlank { null }, songs = upcomingSongs(target))
-    }
+    fun swipePrevious() = previousInternal(by = "swipe", immediate = true)
 
     /**
      * A seek the page has not shown yet: the song, the position asked for, when it was asked and
