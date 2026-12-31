@@ -325,6 +325,12 @@ fun SettingsScreen(navController: NavController) {
                 checked = headsetSkip,
                 onChecked = { headsetSkip = it; app.myspoti.host.android.PlaybackService.setSkipsOnEpisodes(ctx, it) },
             )
+            OptionRow(
+                label = stringResource(R.string.settings_immediate_previous_title),
+                detail = stringResource(R.string.settings_immediate_previous_detail),
+                checked = com.music.spotui.data.preferences.ImmediatePreviousPref.on,
+                onChecked = { com.music.spotui.data.preferences.ImmediatePreviousPref.set(ctx, it) },
+            )
             var carAutoPlay by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.autoPlayOnCarConnect(ctx)) }
             OptionRow(
                 label = "Auto-play on Android Auto connect",

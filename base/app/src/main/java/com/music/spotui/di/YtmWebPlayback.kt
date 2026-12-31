@@ -359,13 +359,25 @@ object YtmWebPlayback {
             SongPlayer.playSong("spotify:track:${song.spotifyTrackId}", contextUri = context.ifBlank { null }, songs = list, spotifyFirst = false)
         } else start(song.url, list, context, name, queueIndex = at)
     }
+    private var lastRestartAtMs = 0L
+    private var lastRestartIndex = -1
     fun step(forward: Boolean, restartAllowed: Boolean = true) {
         if (!ensureQueue()) return
-        if (!forward && restartAllowed && position > 3_000) { seek(0); return }
+        val now = System.currentTimeMillis()
+        val recentRestart = lastRestartIndex == index && now - lastRestartAtMs <= 3_000L
+        if (!forward && restartAllowed && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && position > 3_000 && !recentRestart) {
+            lastRestartAtMs = now
+            lastRestartIndex = index
+            seek(0)
+            return
+        }
+        lastRestartAtMs = 0L
+        lastRestartIndex = -1
         val next = index + if (forward) 1 else -1
         when {
             next in list.indices -> playIndex(next)
             forward && repeat == 1 && list.isNotEmpty() -> playIndex(0)
+            !forward && LocalRepeat.wrapsPrevious(repeat, list.size) -> playIndex(list.lastIndex)
             !forward && list.isNotEmpty() -> playIndex(0)
             forward && radioEnabled() && !com.music.spotui.data.DataSaver.active -> {
                 intended = true

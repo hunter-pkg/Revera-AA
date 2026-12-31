@@ -36,6 +36,9 @@ object LocalRepeat {
         if (mode == ALL && !loopsSong(mode, items)) androidx.media3.common.Player.REPEAT_MODE_ALL
         else androidx.media3.common.Player.REPEAT_MODE_OFF
 
+    /** Whether Previous on the first track wraps to the last track (Repeat All on a multi-track queue). */
+    fun wrapsPrevious(mode: Int, items: Int): Boolean = mode == ALL && items > 1
+
     /** How far into a song the player may report it at the start (a song starting plays from 0:00). */
     const val START_SLACK_MS = 1_500L
 

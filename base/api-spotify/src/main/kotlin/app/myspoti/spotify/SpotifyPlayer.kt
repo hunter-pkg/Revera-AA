@@ -2309,28 +2309,39 @@ class SpotifyPlayer(private val bridge: Bridge, private val scope: CoroutineScop
         return skipsHeld || RELOADING.any { it in m } || (allowed && "not allowed" in m)
     }
 
-    override suspend fun previous() {
+    /** When true, Previous skips straight to the prior track even past 3 s (off = Spotify's 3 s restart). */
+    @Volatile var immediatePrevious: Boolean = false
+
+    override suspend fun previous() = previous(immediate = immediatePrevious)
+
+    suspend fun previous(immediate: Boolean) {
         pausedByUser = false
         pickBeforeAd = null
         pickAfterReload = null
         userMoveAt = clock()
         userPlays()
-        outside()?.let { a -> a.previous(); return }
+        outside()?.let { a -> if (immediate) a.previous(immediate = true) else a.previous(); return }
         if (skipsHeld) { stepIntent(-1); return }
         intent = null
         withFade {
             val s = _state.value
+            val pos = s?.positionAt(clock()) ?: 0L
+            val before = s?.previous?.takeIf { it.kind == ItemKind.TRACK }?.uri
+            val ctx = s?.contextUri?.takeIf { it.isNotBlank() }
+            if (immediate && pos > 3_000 && before != null && s?.item?.kind == ItemKind.TRACK) {
+                if (ctx != null) playNow(ctx, trackUri = before, order = lastOrder?.takeIf { it.first == ctx }?.second, origin = "previous immediate")
+                else playNow(before, origin = "previous immediate")
+                return@withFade
+            }
             runCatching { command("player.previous") }.onFailure { e ->
                 // Refused because of an ad or a reload: kept for after it, never a seek (that
                 // restarted the ad).
                 if (heldError(e, s?.restrictions?.canSkipPrevious == true)) { stepIntent(-1); return@onFailure }
                 // Refused by the page (a restriction on the account or the context): the song
                 // starts over, or the one before plays, as the button would have done.
-                val pos = s?.positionAt(clock()) ?: 0L
-                val before = s?.previous?.takeIf { it.kind == ItemKind.TRACK }?.uri
-                val ctx = s?.contextUri
-                bridge.logger?.invoke("previous refused (${e.message}): ${if (pos > 3_000 || before == null || ctx == null) "song restarted" else "song before played"}")
-                if (pos > 3_000 || before == null || ctx == null) seek(0) else playNow(ctx, trackUri = before, order = lastOrder?.takeIf { it.first == ctx }?.second, origin = "previous refused")
+                val restartInstead = (!immediate && pos > 3_000) || before == null || ctx == null
+                bridge.logger?.invoke("previous refused (${e.message}): ${if (restartInstead) "song restarted" else "song before played"}")
+                if (restartInstead) seek(0) else playNow(ctx, trackUri = before, order = lastOrder?.takeIf { it.first == ctx }?.second, origin = "previous refused")
             }
         }
     }

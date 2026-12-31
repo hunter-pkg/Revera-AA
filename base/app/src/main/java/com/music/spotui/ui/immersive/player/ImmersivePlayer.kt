@@ -335,7 +335,7 @@ private class CoverSwipeController(private val scope: CoroutineScope) {
     ) {
         val effectiveSpan = spanPx.takeIf { it > 1f } ?: fallbackSpanPx.coerceAtLeast(1f)
         val now = android.os.SystemClock.elapsedRealtime()
-        if (direction > 0 && positionMs > 3_000L && now - lastRewindAtMs > 3_000L) {
+        if (direction > 0 && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && positionMs > 3_000L && now - lastRewindAtMs > 3_000L) {
             lastRewindAtMs = now
             settleJob?.cancel()
             outgoingCoverUrl = null

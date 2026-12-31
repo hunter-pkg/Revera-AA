@@ -305,6 +305,23 @@ class SessionTest {
     }
 
     @Test
+    fun previous_skips_immediately_past_three_seconds_when_immediate_requested() = runTest {
+        val rig = playing(this)
+        rig.engine.previous(immediate = true)
+        val cmd = rig.http.json(rig.http.requests.last())["command"]!!.jsonObject
+        assertEquals("skip_prev", cmd.str("endpoint"))
+    }
+
+    @Test
+    fun previous_skips_immediately_past_three_seconds_when_always_skip_enabled() = runTest {
+        val rig = playing(this)
+        rig.engine.alwaysSkipPrevious = { true }
+        rig.engine.previous()
+        val cmd = rig.http.json(rig.http.requests.last())["command"]!!.jsonObject
+        assertEquals("skip_prev", cmd.str("endpoint"))
+    }
+
+    @Test
     fun skip_to_the_preloaded_next_track() = runTest {
         val rig = playing(this)
         val resolves = rig.http.count("/storage-resolve/")

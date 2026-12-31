@@ -541,6 +541,14 @@ private fun PlaybackPage(navController: NavController, open: (SettingsPage) -> U
                 )
             }
             row {
+                ImmersiveSwitchRow(
+                    stringResource(R.string.settings_immediate_previous_title),
+                    checked = com.music.spotui.data.preferences.ImmediatePreviousPref.on,
+                    onChecked = { com.music.spotui.data.preferences.ImmediatePreviousPref.set(ctx, it) },
+                    detail = stringResource(R.string.settings_immediate_previous_detail),
+                )
+            }
+            row {
                 var carAutoPlay by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.autoPlayOnCarConnect(ctx)) }
                 ImmersiveSwitchRow(
                     "Auto-play on Android Auto connect", checked = carAutoPlay,

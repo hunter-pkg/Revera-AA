@@ -1818,23 +1818,46 @@ object LocalPlayer {
         cancelOnce("previous")
         exo?.let {
             val now = android.os.SystemClock.elapsedRealtime()
-            val canStepBack = it.hasPreviousMediaItem()
+            val effectiveRepeat = if (current()?.isRadio == true || MixedPlaylistQueue.active) LocalRepeat.OFF else repeat
+            val canWrapBack = LocalRepeat.wrapsPrevious(effectiveRepeat, it.mediaItemCount)
+            val canStepBack = it.hasPreviousMediaItem() || canWrapBack
+            val immediate = com.music.spotui.data.preferences.ImmediatePreviousPref.on
             val recentRestart = now - lastRestartAtMs <= 3_000L
-            if (canStepBack && (position() <= 3000 || recentRestart)) {
+            if (canStepBack && (immediate || position() <= 3000 || recentRestart)) {
                 lastRestartAtMs = 0L
                 com.music.spotui.extensions.Extensions.skipAsked("backward")
-                it.seekToPreviousMediaItem()
+                if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem()
+                else it.seekTo(it.mediaItemCount - 1, 0L)
             } else {
                 lastRestartAtMs = now
                 seekTo(0)
             }
         }
     }
-    /** Back to the song before the current one, wherever this one is (a previous asked on another device). */
+    /** Back to the song before the current one, wherever this one is (a previous asked on another device or artwork swipe). */
     fun previousItem() {
         endFade()
         cancelOnce("previous")
-        exo?.let { if (it.hasPreviousMediaItem()) { com.music.spotui.extensions.Extensions.skipAsked("backward"); it.seekToPreviousMediaItem() } }
+        exo?.let {
+            val effectiveRepeat = if (current()?.isRadio == true || MixedPlaylistQueue.active) LocalRepeat.OFF else repeat
+            val canWrapBack = LocalRepeat.wrapsPrevious(effectiveRepeat, it.mediaItemCount)
+            when {
+                it.hasPreviousMediaItem() -> {
+                    lastRestartAtMs = 0L
+                    com.music.spotui.extensions.Extensions.skipAsked("backward")
+                    it.seekToPreviousMediaItem()
+                }
+                canWrapBack -> {
+                    lastRestartAtMs = 0L
+                    com.music.spotui.extensions.Extensions.skipAsked("backward")
+                    it.seekTo(it.mediaItemCount - 1, 0L)
+                }
+                else -> {
+                    lastRestartAtMs = 0L
+                    seekTo(0)
+                }
+            }
+        }
     }
 
     /** The Spotify ids of the songs before and after the current one ("" when none or no id). */

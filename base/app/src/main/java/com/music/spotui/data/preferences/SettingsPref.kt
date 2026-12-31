@@ -123,6 +123,31 @@ object AutoplayPref {
     }
 }
 
+/**
+ * "Always skip to previous track" (off by default: matches Spotify Premium's 3 s restart rule).
+ * On: pressing Previous skips directly to the previous track at any timestamp (Track 1 with Repeat
+ * off still restarts from 0:00).
+ */
+object ImmediatePreviousPref {
+    private const val KEY = "immediate_previous"
+    var on by androidx.compose.runtime.mutableStateOf(
+        runCatching { prefs(com.music.spotui.di.Graph.app).getBoolean(KEY, false) }.getOrDefault(false)
+    )
+        private set
+
+    fun set(c: Context, value: Boolean) {
+        on = value
+        prefs(c).edit().putBoolean(KEY, value).apply()
+        applyImmediatePrevious(value)
+    }
+}
+
+fun applyImmediatePrevious(enabled: Boolean) {
+    val runtime = app.myspoti.host.android.MyspotiRuntime
+    if (!runtime.isStarted) return
+    runtime.spotify.player.immediatePrevious = enabled
+}
+
 /** YTM's optional radio after a playlist, independent of single-track radio. */
 object YtmPlaylistAutoplayPref {
     private const val KEY = "ytm_continue_after_playlist"

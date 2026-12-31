@@ -265,7 +265,7 @@ fun PlayerScreen(navController: NavController) {
         { dir ->
             val now = android.os.SystemClock.elapsedRealtime()
             val pos = SongPlayer.getCurrentPosition()
-            if (dir > 0 && pos > 3_000L && now - classicLastRewindMs > 3_000L) {
+            if (dir > 0 && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && pos > 3_000L && now - classicLastRewindMs > 3_000L) {
                 classicLastRewindMs = now
                 titleScope.launch {
                     classicSlideAlpha.snapTo(1f)

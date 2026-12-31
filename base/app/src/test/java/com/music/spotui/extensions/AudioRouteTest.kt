@@ -39,6 +39,10 @@ class AudioRouteTest {
             AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 12_000L, recentRestart = false, canPlayOnSpotify = true))
         assertEquals(AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK,
             AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 12_000L, recentRestart = true, canPlayOnSpotify = true))
+        assertEquals(AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 45_000L, recentRestart = false, canPlayOnSpotify = true, immediate = true))
+        assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "c", positionMs = 45_000L, recentRestart = false, canPlayOnSpotify = true, immediate = true))
         assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
             AudioRoute.localPreviousAction(bridge, currentTrackId = "c", positionMs = 500L, recentRestart = false, canPlayOnSpotify = true))
         assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,

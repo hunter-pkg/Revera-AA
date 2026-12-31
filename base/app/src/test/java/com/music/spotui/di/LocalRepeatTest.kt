@@ -48,6 +48,16 @@ class LocalRepeatTest {
         assertEquals(Player.REPEAT_MODE_OFF, LocalRepeat.playerMode(LocalRepeat.OFF, 50))
     }
 
+    @Test fun repeatAllWrapsPreviousOnlyWhenQueueHasMultipleSongs() {
+        assertTrue(LocalRepeat.wrapsPrevious(LocalRepeat.ALL, 2))
+        assertTrue(LocalRepeat.wrapsPrevious(LocalRepeat.ALL, 50))
+        assertFalse(LocalRepeat.wrapsPrevious(LocalRepeat.ALL, 1))
+        assertFalse(LocalRepeat.wrapsPrevious(LocalRepeat.ALL, 0))
+        assertFalse(LocalRepeat.wrapsPrevious(LocalRepeat.OFF, 50))
+        assertFalse(LocalRepeat.wrapsPrevious(LocalRepeat.ONE, 50))
+        assertFalse(LocalRepeat.wrapsPrevious(LocalRepeat.ONCE, 50))
+    }
+
     @Test fun aSongStartingLateIsSeen() {
         assertFalse(LocalRepeat.startedLate(0))
         assertFalse(LocalRepeat.startedLate(LocalRepeat.START_SLACK_MS))

@@ -66,10 +66,11 @@ object AudioRoute {
         positionMs: Long,
         recentRestart: Boolean,
         canPlayOnSpotify: Boolean,
+        immediate: Boolean = false,
     ): LocalPrevAction {
         if (bridge == null || !canPlayOnSpotify || currentTrackId.isNullOrBlank()) return LocalPrevAction.DELEGATE_LOCAL
         if (currentTrackId != bridge.afterTrackId) return LocalPrevAction.DELEGATE_LOCAL
-        return if (positionMs <= 3_000L || recentRestart) LocalPrevAction.RETURN_TO_FALLBACK else LocalPrevAction.RESTART_LOCAL
+        return if (immediate || positionMs <= 3_000L || recentRestart) LocalPrevAction.RETURN_TO_FALLBACK else LocalPrevAction.RESTART_LOCAL
     }
 
     /**
