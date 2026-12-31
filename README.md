@@ -24,6 +24,10 @@
   <a href="https://hunter-pkg.github.io/IMA/#cars">400+ Cars</a>
 </p>
 
+# IMA Music
+
+**IMA Music** (formerly Revera AA) is an open source, ad free Spotify and YouTube Music player for Android phones and Android Auto with Gemini voice control and Morphe Manager patch support. Visit the [official IMA Music website](https://hunter-pkg.github.io/IMA/) for install guides and the 400+ supported cars list.
+
 **IMA Music** is an open source, ad free Spotify and YouTube Music player built for **Android Auto** and everyday **Android phones**, with **Gemini and Google Assistant voice control**, live car queue sync, modern Liquid Glass visuals, and instant skips.
 
 Visit **[hunter-pkg.github.io/IMA](https://hunter-pkg.github.io/IMA/)** for dashboard previews and a searchable database of 400+ supported cars, motorcycles, and aftermarket stereos.
