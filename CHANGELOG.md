@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0-beta.1
+
+* Added 3 home screen widgets (1x1, 2x1, and 4x2) with widget settings
+* Fixed the Previous button when switching from Spotify fallback tracks
+* Pressing Previous on Track 1 now loops to the last song when Repeat All is on
+* Swiping right on album art now goes straight to the previous song anytime
+* Added an optional "Always skip to previous track" toggle in Playback Settings
+* Updated the Android TV app banner
+
 ## 0.33.0-beta.1
 
 - Public IMA Beta channel (`music.ima.beta`), installs side by side with stable IMA and receives beta updates only

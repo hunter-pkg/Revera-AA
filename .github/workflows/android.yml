@@ -195,6 +195,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
+          token: ${{ secrets.RELEASE_PAT || github.token }}
           files: base/app/build/release-apks/*.apk
           body_path: base/release-notes.md
           generate_release_notes: false
