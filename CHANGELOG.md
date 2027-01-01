@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0-beta.2
+
+* Fixed phone heating by stopping idle glass redraw loops, reducing shader and shadow load, and pausing widget updates when the screen is off
+* Fixed the Previous button getting stuck after force closing and restarting the app
+* Fixed the "View profile" button under your name in the profile menu
+* Made the Home greeting card compact with a single play button on the right while keeping the time of day theme artwork
+* Includes all beta features: 3 home screen widgets (1x1, 2x1, 4x2) with widget settings, Repeat All Track 1 wrap, album art swipe to previous anytime, and the optional "Always skip to previous track" setting
+
 ## 0.34.0-beta.1
 
 * Added 3 home screen widgets (1x1, 2x1, and 4x2) with widget settings

@@ -88,8 +88,9 @@ internal object LocalQueuePrefetch {
     private val preloadedCovers = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     private fun preloadCovers(tracks: List<LocalTrack>, currentIndex: Int) {
-        if (DataSaver.active || !OfflineStore.isOnline(Graph.app)) return
-        val urls = (1..3).mapNotNull { o ->
+        if (DataSaver.active || EnergySettings.state.value.policy.saverEnabled || !OfflineStore.isOnline(Graph.app)) return
+        val count = if (DataSaver.metered) 1 else 3
+        val urls = (1..count).mapNotNull { o ->
             tracks.getOrNull(currentIndex + o)?.artUri?.toString()?.takeIf { it.startsWith("http") }
                 ?.let(app.myspoti.host.android.Covers::large)
         }.filter { preloadedCovers.add(it) }

@@ -125,13 +125,15 @@ internal fun ImaHeroBanner(mood: HeroMood, firstPlayable: HomeItem?, navControll
         hasActiveTrack -> "Resume listening"
         else -> "Play something"
     }
-    val shape = RoundedCornerShape(22.dp)
+    val accent = Immersive.Accent
+    val playTint = if (accent.red * 0.299f + accent.green * 0.587f + accent.blue * 0.114f > 0.58f) Color(0xFF0E1117) else Color.White
+    val shape = RoundedCornerShape(20.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Immersive.Gutter)
             .padding(top = 2.dp, bottom = 10.dp)
-            .height(176.dp)
+            .height(84.dp)
             .clip(shape)
             .background(Immersive.Raised)
             .border(1.dp, Immersive.Separator, shape),
@@ -139,27 +141,25 @@ internal fun ImaHeroBanner(mood: HeroMood, firstPlayable: HomeItem?, navControll
         Image(painter = painterResource(mood.imageRes), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
             modifier = Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(0.0f to Color(0xF010141C), 0.52f to Color(0xC810141C), 0.82f to Color(0x3810141C), 1.0f to Color.Transparent)
+                Brush.horizontalGradient(0.0f to Color(0xEC10141C), 0.56f to Color(0xBA10141C), 0.84f to Color(0x4010141C), 1.0f to Color(0x1810141C)),
             ),
         )
-        Column(
-            modifier = Modifier.fillMaxHeight().fillMaxWidth(0.76f).padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp),
         ) {
-            Column {
-                Text(mood.greeting, style = Immersive.LargeTitle.copy(fontSize = 26.sp, lineHeight = 31.sp, color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(4.dp))
-                Text(mood.subtitle, style = Immersive.Subhead.copy(color = Color.White.copy(alpha = 0.76f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(10.dp))
-                Box(Modifier.width(28.dp).height(3.dp).clip(CircleShape).background(Immersive.Accent))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(mood.greeting, style = Immersive.LargeTitle.copy(fontSize = 21.sp, lineHeight = 25.sp, color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(3.dp))
+                Text(mood.subtitle, style = Immersive.Subhead.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.78f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Spacer(Modifier.width(12.dp))
+            Box(
                 modifier = Modifier
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC12161F))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                    .background(accent)
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
                     .immersiveClickable(onClick = {
                         when {
                             isPlayingNow -> PlayerSheet.show()
@@ -167,13 +167,10 @@ internal fun ImaHeroBanner(mood: HeroMood, firstPlayable: HomeItem?, navControll
                             firstPlayable != null -> onHomeItemClick(navController, firstPlayable)
                             else -> navController.navigate(Routes.Search.route)
                         }
-                    })
-                    .padding(start = 5.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
+                    }),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(Modifier.size(30.dp).clip(CircleShape).background(Immersive.Accent), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
-                Text(ctaLabel, style = Immersive.BodyStrong.copy(fontSize = 14.sp, color = Color.White), maxLines = 1)
+                Icon(Icons.Rounded.PlayArrow, contentDescription = ctaLabel, tint = playTint, modifier = Modifier.size(24.dp))
             }
         }
     }

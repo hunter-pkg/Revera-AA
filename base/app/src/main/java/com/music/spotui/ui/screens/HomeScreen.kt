@@ -538,14 +538,19 @@ private fun ProfileSheet(onOpen: (route: String) -> Unit = {}, onDismiss: () -> 
             val myId = com.music.spotui.data.api.ProfileCache.id
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
                 .clickable(enabled = myId != null) { myId?.let { onOpen(com.music.spotui.ui.navigation.profileRoute(it, name)) } }
-                .padding(horizontal = 20.dp, vertical = 8.dp)) {
+                .padding(horizontal = 20.dp, vertical = 10.dp)) {
                 com.music.spotui.ui.components.ProfileAvatar(url = avatar, name = name, size = 48.dp)
-                Text(name.ifBlank { stringResource(R.string.spotify_account) }, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 14.dp).weight(1f, fill = false))
-                com.music.spotui.ui.components.UserBadgesRow(com.music.spotui.data.api.BadgeClient.myState, Modifier.padding(start = 10.dp))
+                androidx.compose.foundation.layout.Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(name.ifBlank { stringResource(R.string.spotify_account) }, color = AppText, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        com.music.spotui.ui.components.UserBadgesRow(com.music.spotui.data.api.BadgeClient.myState, Modifier.padding(start = 10.dp))
+                    }
+                    if (myId != null) Text(stringResource(R.string.view_profile), color = AppMuted, fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 2.dp))
+                }
             }
-            if (myId != null) Text(stringResource(R.string.view_profile), color = AppMuted, fontSize = 13.sp,
-                modifier = Modifier.padding(start = 82.dp, bottom = 4.dp))
             androidx.compose.material3.HorizontalDivider(color = tone(0xFF3E3E3E), modifier = Modifier.padding(vertical = 8.dp))
             // Sound quality, downloads, data, battery, display: one page.
             androidx.compose.foundation.layout.Column(

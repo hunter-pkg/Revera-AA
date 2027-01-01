@@ -2508,9 +2508,20 @@ object SongPlayer {
             restoredLocal = false
             val ctx = (if (wasRouting) routingContextUri else _nowPlaying.value.contextUri).ifBlank { null }
             val nextSongs = when {
-                list != null && idx >= 0 && forward -> list.drop(idx + 1)
-                list != null && idx > 0 && !forward -> list.drop(idx - 1)
+                list != null && idx >= 0 && forward -> list
+                list != null && idx > 0 && !forward -> list
+                forward -> {
+                    val prevSong = _queue.value.current?.takeIf { it.spotifyTrackId == curId }
+                        ?: snapshotCurrentSpotifySong(curId).takeIf { curId.isNotBlank() && it.title.isNotBlank() }
+                    val up = upcomingSongs(target)
+                    if (prevSong != null && up.none { it.spotifyTrackId == prevSong.spotifyTrackId }) listOf(prevSong) + up else up
+                }
                 else -> upcomingSongs(target)
+            }
+            if (forward && !wasRouting && spotifyFallbackId == null && curId.isNotBlank() &&
+                com.music.spotui.extensions.AudioRoute.asks(target.spotifyTrackId, com.music.spotui.extensions.Extensions.hasAudioSource()) &&
+                (curId in spotifyPlayed || com.music.spotui.extensions.Extensions.missedLately(curId))) {
+                spotifyFallbackId = curId
             }
             val key = target.url.takeIf { it.startsWith("spotify:") || it.startsWith("episode:") || it.startsWith("chapter:") }
                 ?: (SPOTIFY_TRACK_PREFIX + target.spotifyTrackId)

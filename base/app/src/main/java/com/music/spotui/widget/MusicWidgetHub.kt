@@ -98,6 +98,43 @@ object MusicWidgetHub {
     private var lyricsJob: Job? = null
     private var tickerJob: Job? = null
     private var qualityJob: Job? = null
+    private var currentCoverJob: Job? = null
+    private var nextCoverJob: Job? = null
+    @Volatile private var currentCoverLoadingUrl: String? = null
+    @Volatile private var nextCoverLoadingUrl: String? = null
+    @Volatile private var screenReceiverRegistered = false
+    private val screenOnReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_ON) {
+                val app = appRef ?: context.applicationContext
+                if (snapshot.playing && hasLyricsWidget(app)) syncTicker(app)
+            }
+        }
+    }
+    private fun ensureScreenOnReceiver(app: Context) {
+        if (screenReceiverRegistered) return
+        synchronized(this) {
+            if (screenReceiverRegistered) return
+            runCatching {
+                val filter = android.content.IntentFilter(Intent.ACTION_SCREEN_ON)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    app.registerReceiver(screenOnReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    @Suppress("DEPRECATION")
+                    app.registerReceiver(screenOnReceiver, filter)
+                }
+                screenReceiverRegistered = true
+            }
+        }
+    }
+    private fun unregisterScreenOnReceiver(app: Context) {
+        if (!screenReceiverRegistered) return
+        synchronized(this) {
+            if (!screenReceiverRegistered) return
+            runCatching { app.unregisterReceiver(screenOnReceiver) }
+            screenReceiverRegistered = false
+        }
+    }
 
     fun currentSnapshot(): Snapshot = snapshot
     fun currentCoverBitmap(): Bitmap? = currentCover.takeIf { currentCoverUrl == snapshot.coverUrl }
@@ -347,7 +384,10 @@ object MusicWidgetHub {
 
     fun onWidgetRemoved(context: Context) {
         val app = context.applicationContext
-        if (!hasLyricsWidget(app)) stopTicker()
+        if (!hasLyricsWidget(app)) {
+            stopTicker()
+            unregisterScreenOnReceiver(app)
+        }
         if (!hasAnyWidget(app)) {
             qualityJob?.cancel()
             lyricsJob?.cancel()
@@ -501,18 +541,22 @@ object MusicWidgetHub {
             stopTicker()
             return
         }
+        val initialPm = app.getSystemService(android.os.PowerManager::class.java)
+        if (initialPm != null && !initialPm.isInteractive) {
+            ensureScreenOnReceiver(app)
+            stopTicker()
+            return
+        }
         if (tickerJob?.isActive == true) return
         tickerJob = scope.launch {
             while (true) {
                 val cur = snapshot
                 val lyr = cachedLyrics
-                if (!cur.playing || cur.ad || lyr == null || !lyr.synced || lyr.lines.isEmpty() || !hasLyricsWidget(app)) {
-                    break
-                }
+                if (!cur.playing || cur.ad || lyr == null || !lyr.synced || lyr.lines.isEmpty() || !hasLyricsWidget(app)) break
                 val pm = app.getSystemService(android.os.PowerManager::class.java)
                 if (pm != null && !pm.isInteractive) {
-                    delay(3000L)
-                    continue
+                    ensureScreenOnReceiver(app)
+                    break
                 }
                 val pos = estimatedPositionMs(cur)
                 val win = WidgetFormat.activeLyricWindow(lyr.lines, true, pos)
@@ -521,7 +565,7 @@ object MusicWidgetHub {
                     renderQualityWidgets(app)
                 }
                 val sleepMs = win.nextChangeDelayMs ?: break
-                delay(sleepMs)
+                delay(sleepMs.coerceAtLeast(500L))
             }
         }
     }
@@ -539,22 +583,36 @@ object MusicWidgetHub {
     }
 
     private fun fetchCurrentCover(app: Context, url: String) {
-        scope.launch {
-            val bmp = downloadRoundedBitmap(url, COVER_SIZE_PX, COVER_CORNER_PX) ?: return@launch
-            if (snapshot.coverUrl != url) return@launch
-            currentCover = bmp
-            currentCoverUrl = url
-            renderAll(app)
+        if (url == currentCoverUrl || url == currentCoverLoadingUrl) return
+        currentCoverLoadingUrl = url
+        currentCoverJob?.cancel()
+        currentCoverJob = scope.launch {
+            try {
+                val bmp = downloadRoundedBitmap(url, COVER_SIZE_PX, COVER_CORNER_PX) ?: return@launch
+                if (snapshot.coverUrl != url) return@launch
+                currentCover = bmp
+                currentCoverUrl = url
+                renderAll(app)
+            } finally {
+                if (currentCoverLoadingUrl == url) currentCoverLoadingUrl = null
+            }
         }
     }
 
     private fun fetchNextCover(app: Context, url: String) {
-        scope.launch {
-            val bmp = downloadRoundedBitmap(url, NEXT_COVER_SIZE_PX, NEXT_COVER_CORNER_PX) ?: return@launch
-            if (snapshot.next?.coverUrl != url) return@launch
-            nextCover = bmp
-            nextCoverUrl = url
-            renderDashboardOnly(app)
+        if (url == nextCoverUrl || url == nextCoverLoadingUrl) return
+        nextCoverLoadingUrl = url
+        nextCoverJob?.cancel()
+        nextCoverJob = scope.launch {
+            try {
+                val bmp = downloadRoundedBitmap(url, NEXT_COVER_SIZE_PX, NEXT_COVER_CORNER_PX) ?: return@launch
+                if (snapshot.next?.coverUrl != url) return@launch
+                nextCover = bmp
+                nextCoverUrl = url
+                renderDashboardOnly(app)
+            } finally {
+                if (nextCoverLoadingUrl == url) nextCoverLoadingUrl = null
+            }
         }
     }
 
@@ -726,6 +784,8 @@ object MusicWidgetHub {
         snapshot = prev.copy(quality = updatedQuality)
         currentCoverUrl = null
         nextCoverUrl = null
+        currentCoverLoadingUrl = null
+        nextCoverLoadingUrl = null
         cachedLyricsKey = ""
         onPrefsChanged(app)
     }

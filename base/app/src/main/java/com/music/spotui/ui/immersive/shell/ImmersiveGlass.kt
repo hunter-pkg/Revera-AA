@@ -132,7 +132,7 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  * Resolution the glass records and processes its backdrop at: a third, as BitChord (nine times
  * fewer pixels through the colour matrix, the blur and the lens; the blur hides the upscale).
  */
-private const val GLASS_RESOLUTION_SCALE = 0.33f
+private const val GLASS_RESOLUTION_SCALE = 0.25f
 
 /** Surfaces up to this size (dp, smaller side) are "thin" glass: bars, pills, buttons. */
 private const val THIN_DP = 56f
@@ -202,7 +202,7 @@ internal fun Modifier.immersiveLiquidGlass(
                     refractionHeight = height * density * k,
                     refractionAmount = amount * density * k,
                     depthEffect = true,
-                    chromaticAberration = true,
+                    chromaticAberration = false,
                 )
             }
         }
