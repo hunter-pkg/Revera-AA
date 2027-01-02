@@ -67,7 +67,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
             Text(stringResource(R.string.about_free), color = AppMuted, fontSize = 13.sp,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 8.dp))
-            AboutRow("GitHub (IMA)", "Open Source (GPL-3.0)") { openUrl(context, "https://github.com/hunter-pkg/Revera-AA") }
+            AboutRow("GitHub (IMA)", "Open Source (GPL-3.0)") { openUrl(context, BuildConfig.PROJECT_URL) }
         }
     }
 }

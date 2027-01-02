@@ -33,7 +33,10 @@ object EnergySettings {
     // The phone's own heat reading (API 29+): moderate or worse lightens the app, and it only lets go
     // a minute after the phone is back to light or cool, so the screen does not flip between 120 and 60.
     private var hot = false
-    private var latestThermal = 0
+    @Volatile private var latestThermal = 0
+    @Volatile private var guardEnabled = true
+    val thermalLightOrWorse: Boolean
+        get() = guardEnabled && latestThermal >= android.os.PowerManager.THERMAL_STATUS_LIGHT
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
     private val release = Runnable {
         if (latestThermal < android.os.PowerManager.THERMAL_STATUS_MODERATE) { hot = false; refresh() }
@@ -42,6 +45,10 @@ object EnergySettings {
     private fun watchHeat(application: Application) {
         val pm = application.getSystemService(android.os.PowerManager::class.java) ?: return
         runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                latestThermal = pm.currentThermalStatus
+                if (latestThermal >= android.os.PowerManager.THERMAL_STATUS_MODERATE) hot = true
+            }
             pm.addThermalStatusListener(application.mainExecutor) { status ->
                 latestThermal = status
                 handler.removeCallbacks(release)
@@ -83,12 +90,14 @@ object EnergySettings {
 
     private fun refresh() {
         if (app == null) return
+        val guard = preferences?.getBoolean("thermal_guard", true) != false
+        guardEnabled = guard
         val next = EnergyState(
             manualSaver = preferences?.getBoolean("manual_saver", false) == true,
             blackPreference = preferences?.getBoolean("black_background", false) == true,
             canvasEnabled = preferences?.getBoolean("canvas", true) != false,
             smoothDisplay = preferences?.getBoolean("smooth_display", true) != false,
-            thermalGuard = preferences?.getBoolean("thermal_guard", true) != false,
+            thermalGuard = guard,
             thermalHot = hot,
         )
         mutableState.value = next

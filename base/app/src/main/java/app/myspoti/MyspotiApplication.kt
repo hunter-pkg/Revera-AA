@@ -30,6 +30,25 @@ class MyspotiApplication : Application() {
         com.music.spotui.data.MediaCacheStartup.prepareSession(this)
         Graph.init(this)
         SongPlayer.attachEngine(Graph.currentSongState)
+        var startedActivities = 0
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: android.app.Activity) {
+                startedActivities++
+                if (startedActivities == 1) com.music.spotui.widget.MusicWidgetHub.setAppVisible(this@MyspotiApplication, true)
+            }
+            override fun onActivityStopped(activity: android.app.Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                if (startedActivities == 0) com.music.spotui.widget.MusicWidgetHub.setAppVisible(this@MyspotiApplication, false)
+            }
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) = Unit
+            override fun onActivityResumed(a: android.app.Activity) = Unit
+            override fun onActivityPaused(a: android.app.Activity) = Unit
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) = Unit
+            override fun onActivityDestroyed(a: android.app.Activity) = Unit
+        })
+        if (com.music.spotui.widget.MusicWidgetHub.currentSnapshot().title.isBlank()) {
+            com.music.spotui.widget.MusicWidgetHub.onWidgetUpdated(this)
+        }
         // Headphones or Bluetooth gone: pause rather than play on the speaker.
         com.music.spotui.di.NoisyAudio.register(this)
         com.music.spotui.di.VolumePlayback.register(this)
@@ -84,6 +103,7 @@ class MyspotiApplication : Application() {
     private fun prefetch() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             app.myspoti.host.android.MyspotiRuntime.api.ready.first { it }
+            kotlinx.coroutines.delay(5_000L)
             if (!getSharedPreferences("myspoti_prefs", MODE_PRIVATE).getBoolean("LoggedIn", false)) return@launch
             val api = com.music.spotui.data.api.Api()
             launch { runCatching { api.getLibraryRoot().collect {} } }

@@ -182,7 +182,7 @@ private class SandboxClient(private val hosts: List<String>, private val network
         // OkHttp with the sandbox's Dns: a name that resolves to a local address is never connected to,
         // and no redirect is followed (a redirect would escape the allowed hosts).
         return runCatching {
-            val req = okhttp3.Request.Builder().url(url).header("User-Agent", "Revera-Extension-Page/1").get().build()
+            val req = okhttp3.Request.Builder().url(url).header("User-Agent", "IMA-Extension-Page/1").get().build()
             sharedClient.newCall(req).execute().use { r ->
                 val status = r.code
                 if (status !in 200..299) return refused()

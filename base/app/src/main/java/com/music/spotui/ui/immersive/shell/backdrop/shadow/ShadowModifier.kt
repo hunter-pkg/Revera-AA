@@ -79,46 +79,40 @@ internal class ShadowNode(
     override val shouldAutoInvalidate: Boolean = false
 
     private var shadowLayer: GraphicsLayer? = null
-
     private val paint = Paint()
+    private var recSize = androidx.compose.ui.geometry.Size.Unspecified
+    private var recDensity = Float.NaN
+    private var recDir: androidx.compose.ui.unit.LayoutDirection? = null
+    private var recShadow: Shadow? = null
+    private var recShape: androidx.compose.ui.graphics.Shape? = null
 
     override fun ContentDrawScope.draw() {
         val shadow = shadow() ?: return drawContent()
-
         val shadowLayer = shadowLayer
-        if (shadowLayer != null) {
-            val size = size
-            val density: Density = this
-            val layoutDirection = layoutDirection
-
+        if (shadowLayer != null && !shadowLayer.isReleased && size.width > 0f && size.height > 0f) {
             val radius = shadow.radius.toPx()
-            val offsetX = shadow.offset.x.toPx()
-            val offsetY = shadow.offset.y.toPx()
-            val shadowSize = IntSize(
-                ceil(size.width + radius * 4f + offsetX).toInt(),
-                ceil(size.height + radius * 4f + offsetY).toInt()
-            )
-            val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
-
-            configurePaint(shadow)
-
-            shadowLayer.alpha = shadow.alpha
-            shadowLayer.blendMode = shadow.blendMode
-            shadowLayer.record(shadowSize) {
-                translate(radius * 2f + offsetX, radius * 2f + offsetY) {
-                    val canvas = drawContext.canvas
-                    canvas.drawOutline(outline, paint)
-                    canvas.translate(-offsetX, -offsetY)
-                    canvas.drawOutline(outline, ShadowMaskPaint)
-                    canvas.translate(offsetX, offsetY)
+            val curShape = shapeProvider.innerShape
+            if (recSize != size || recDensity != density || recDir != layoutDirection || recShadow != shadow || recShape != curShape) {
+                val offsetX = shadow.offset.x.toPx()
+                val offsetY = shadow.offset.y.toPx()
+                val shadowSize = IntSize(ceil(size.width + radius * 4f + offsetX).toInt().coerceAtLeast(1), ceil(size.height + radius * 4f + offsetY).toInt().coerceAtLeast(1))
+                val outline = shapeProvider.shape.createOutline(size, layoutDirection, this)
+                configurePaint(shadow)
+                shadowLayer.alpha = shadow.alpha
+                shadowLayer.blendMode = shadow.blendMode
+                shadowLayer.record(shadowSize) {
+                    translate(radius * 2f + offsetX, radius * 2f + offsetY) {
+                        val canvas = drawContext.canvas
+                        canvas.drawOutline(outline, paint)
+                        canvas.translate(-offsetX, -offsetY)
+                        canvas.drawOutline(outline, ShadowMaskPaint)
+                        canvas.translate(offsetX, offsetY)
+                    }
                 }
+                recSize = size; recDensity = density; recDir = layoutDirection; recShadow = shadow; recShape = curShape
             }
-
-            translate(-radius * 2f, -radius * 2f) {
-                drawLayer(shadowLayer)
-            }
+            translate(-radius * 2f, -radius * 2f) { drawLayer(shadowLayer) }
         }
-
         drawContent()
     }
 
@@ -136,6 +130,7 @@ internal class ShadowNode(
             graphicsContext.releaseGraphicsLayer(layer)
             shadowLayer = null
         }
+        recSize = androidx.compose.ui.geometry.Size.Unspecified; recDensity = Float.NaN; recDir = null; recShadow = null; recShape = null
     }
 
     private fun DrawScope.configurePaint(shadow: Shadow) {

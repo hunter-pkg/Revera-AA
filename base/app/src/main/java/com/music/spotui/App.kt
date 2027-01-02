@@ -52,6 +52,7 @@ fun App() {
 
     UpdatePrompt()
     com.music.spotui.ui.components.BatteryBackgroundPrompt()
+    com.music.spotui.ui.components.LegacyPackagePrompt()
     LaunchedEffect(Unit) { com.music.spotui.di.SongPlayer.prewarm() }
     // The playlists at the top of the library, fetched ahead on Wi-Fi (see PagePrefetch).
     LaunchedEffect(Unit) { com.music.spotui.data.api.PagePrefetch.start() }

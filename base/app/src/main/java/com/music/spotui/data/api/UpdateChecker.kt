@@ -145,7 +145,7 @@ object UpdateChecker {
     private fun morpheDownloadReady(version: String, force: Boolean): Boolean {
         val cleanVersion = version.trim().removePrefix("v").removePrefix("V")
         val abi = deviceAbis.firstOrNull { it in RELEASE_ABIS } ?: "arm64-v8a"
-        var current = "https://api.morphe.software/v2/web-search/app.revera.aa~$cleanVersion~$abi".toHttpUrl()
+        var current = "https://api.morphe.software/v2/web-search/${BuildConfig.APPLICATION_ID}~$cleanVersion~$abi".toHttpUrl()
         var hops = 0
         repeat(6) {
             val next = resolveHeadRedirect(current, force)

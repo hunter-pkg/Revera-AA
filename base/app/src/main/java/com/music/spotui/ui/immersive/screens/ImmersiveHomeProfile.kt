@@ -126,7 +126,7 @@ internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: (
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = myId != null, role = Role.Button) { myId?.let { onOpen(profileRoute(it, name)) } }
-                    .padding(horizontal = Immersive.Gutter, vertical = 8.dp),
+                    .padding(horizontal = Immersive.Gutter, vertical = 10.dp),
             ) {
                 AvatarDisc(
                     url = avatar,
@@ -135,21 +135,25 @@ internal fun ImmersiveProfileSheet(onOpen: (route: String) -> Unit, onDismiss: (
                     onClick = null,
                     size = 48.dp,
                 )
-                Text(
-                    text = name.ifBlank { stringResource(R.string.immersive_screens_account) },
-                    style = Immersive.Headline,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 14.dp).weight(1f, fill = false),
-                )
-                UserBadgesRow(BadgeClient.myState, Modifier.padding(start = 10.dp))
-            }
-            if (myId != null) {
-                Text(
-                    text = stringResource(R.string.view_profile),
-                    style = Immersive.Caption,
-                    modifier = Modifier.padding(start = 82.dp, bottom = 4.dp),
-                )
+                Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = name.ifBlank { stringResource(R.string.immersive_screens_account) },
+                            style = Immersive.Headline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        UserBadgesRow(BadgeClient.myState, Modifier.padding(start = 10.dp))
+                    }
+                    if (myId != null) {
+                        Text(
+                            text = stringResource(R.string.view_profile),
+                            style = Immersive.Caption,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
             }
             HorizontalDivider(color = Immersive.Separator, modifier = Modifier.padding(vertical = 8.dp))
             SheetRow(stringResource(R.string.settings_title), stringResource(R.string.settings_detail)) {

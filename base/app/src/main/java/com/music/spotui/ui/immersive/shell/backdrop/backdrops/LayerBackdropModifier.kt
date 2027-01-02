@@ -72,9 +72,8 @@ private class LayerBackdropNode(
 
     /** Until when the page counts as being used (a touch on it, see [onPointerEvent]): the glass follows it closely. */
     private var activeUntil = 0L
+    private val activitySignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
-    // Seen first and never consumed: a scroll, a swipe of a row of cards or a tap is what changes the
-    // page without it redrawing itself, so the glass is refreshed quickly for a while after one.
     override fun onPointerEvent(
         pointerEvent: androidx.compose.ui.input.pointer.PointerEvent,
         pass: androidx.compose.ui.input.pointer.PointerEventPass,
@@ -82,6 +81,7 @@ private class LayerBackdropNode(
     ) {
         if (pass == androidx.compose.ui.input.pointer.PointerEventPass.Initial) {
             activeUntil = android.os.SystemClock.uptimeMillis() + ACTIVE_MS
+            activitySignal.trySend(Unit)
         }
     }
 
@@ -142,11 +142,14 @@ private class LayerBackdropNode(
             while (android.os.SystemClock.uptimeMillis() < end) {
                 androidx.compose.runtime.withFrameNanos { }
                 (registeredIn ?: backdrop).signalChange()
-                kotlinx.coroutines.delay(32L)
+                kotlinx.coroutines.delay(SETTLE_STEP_MS)
             }
-            activeUntil = android.os.SystemClock.uptimeMillis() + ACTIVE_MS
             while (true) {
-                kotlinx.coroutines.delay(if (android.os.SystemClock.uptimeMillis() < activeUntil) REFRESH_MS else IDLE_REFRESH_MS)
+                if (activeUntil - android.os.SystemClock.uptimeMillis() > 0L) {
+                    kotlinx.coroutines.delay(REFRESH_MS)
+                } else {
+                    activitySignal.receive()
+                }
                 androidx.compose.runtime.withFrameNanos { }
                 (registeredIn ?: backdrop).signalChange()
             }
@@ -176,13 +179,7 @@ private class LayerBackdropNode(
 }
 
 /** How long a page that just arrived keeps redrawing the glass as it fills in. */
-private const val SETTLE_MS = 1_200L
-
-/** How often, once settled, the glass is redrawn over what the page shows now while it is used. */
+private const val SETTLE_MS = 600L
+private const val SETTLE_STEP_MS = 120L
 private const val REFRESH_MS = 250L
-
-/** How often at rest (nothing touched for [ACTIVE_MS]). */
-private const val IDLE_REFRESH_MS = 3_000L
-
-/** How long after arriving, or after a touch, the page counts as being used. */
-private const val ACTIVE_MS = 5_000L
+private const val ACTIVE_MS = 1_500L

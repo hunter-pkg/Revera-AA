@@ -10,10 +10,10 @@
     <string name="welcome_start">はじめる</string>
     <string name="pass_sign_in_with_device">スマートフォンでログイン</string>
     <string name="welcome_login">Spotifyでログイン</string>
-    <string name="welcome_privacy">Spotifyの公式ページでログインします。Reveraがパスワードを受け取ることはありません。</string>
+    <string name="welcome_privacy">Spotifyの公式ページでログインします。IMAがパスワードを受け取ることはありません。</string>
     <string name="setup_account_subtitle">選択したアカウントのライブラリ、プレイリスト、おすすめを表示します。一度に使えるアカウントは1つです。設定で変更できます。</string>
     <string name="setup_account_spotify_detail">ログインしたばかりのアカウントです。</string>
-    <string name="setup_account_spotify_next">次にSpotifyの公式ページでログインします。Reveraがパスワードを受け取ることはありません。</string>
+    <string name="setup_account_spotify_next">次にSpotifyの公式ページでログインします。IMAがパスワードを受け取ることはありません。</string>
     <string name="setup_account_ytm_detail">YouTube Musicの公式ページでGoogleアカウントにログインします。</string>
     <string name="setup_account_none_detail">アカウントを使わず、カタログと拡張機能のみを使用します。</string>
     <string name="settings_connect_mirror_title">拡張機能での再生を音楽アカウントの履歴に記録</string>

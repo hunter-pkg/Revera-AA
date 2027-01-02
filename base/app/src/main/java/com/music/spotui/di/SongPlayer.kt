@@ -346,7 +346,7 @@ object SongPlayer {
         AppLog.d("prewarm: waking player for instant playback")
         refreshWake.trySend(Unit)
         val q = _queue.value
-        val ws = (listOfNotNull(q.current) + q.nextUp.take(2).map { it.song }).ifEmpty { carFallbackSongs.value?.second?.take(2).orEmpty() }
+        val ws = listOfNotNull(q.current).ifEmpty { carFallbackSongs.value?.second?.take(1).orEmpty() }
         if (ws.isNotEmpty()) {
             scope.launch(Dispatchers.IO) { runCatching { com.music.spotui.extensions.ExtensionAudio.warm(ws) } }
         }
@@ -360,10 +360,9 @@ object SongPlayer {
                 if (!MyspotiRuntime.spotify.ready.value) {
                     kotlinx.coroutines.withTimeoutOrNull(15_000L) { MyspotiRuntime.spotify.ready.first { it } }
                 }
-                if (com.music.spotui.extensions.Extensions.hasAudioSource()) {
-                    kotlinx.coroutines.delay(6_000L)
-                }
-                if (MyspotiRuntime.spotify.ready.value && NativeAudio.on && _activeDevice.value == null && acceptsSessionUpdates() && !LocalPlayer.active.value && !routing) {
+                val extLeads = com.music.spotui.extensions.Extensions.hasAudioSource() &&
+                    com.music.spotui.extensions.Extensions.sourceLine(app.myspoti.extensions.Action.AUDIO_SOURCE).firstOrNull() != com.music.spotui.extensions.ACCOUNT_SOURCE
+                if (!extLeads && MyspotiRuntime.spotify.ready.value && NativeAudio.on && _activeDevice.value == null && acceptsSessionUpdates() && !LocalPlayer.active.value && !routing) {
                     runCatching { NativeAudio.ready() }
                 }
             }
@@ -374,27 +373,47 @@ object SongPlayer {
         if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return
         if (app.myspoti.host.android.PhoneCall.busy) return
         if (isPlaying() || isBuffering || routing) return
+        if (Graph.app.getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true) {
+            AppLog.d("android auto connected: another app is playing audio, skipping autoplay")
+            return
+        }
         if (!acceptsSessionUpdates() && !YtmRuntime.chosen) return
         prewarm()
+        val startedAt = SystemClock.elapsedRealtime()
+        fun localOrExtReady(): Boolean {
+            if (YtmRuntime.chosen) return false
+            val id = trackIdOf(_nowPlaying.value.uri)
+            if (id.isBlank()) return false
+            if (com.music.spotui.data.offline.OfflineStore.isDownloaded(id)) return true
+            return com.music.spotui.extensions.Extensions.hasAudioSource() &&
+                com.music.spotui.extensions.ExtensionAudio.hasFreshAnswer(id)
+        }
         carAutoPlayJob?.cancel()
         carAutoPlayJob = scope.launch {
-            if (!YtmRuntime.chosen && !MyspotiRuntime.spotify.ready.value) {
-                kotlinx.coroutines.withTimeoutOrNull(12_000L) { MyspotiRuntime.spotify.ready.first { it } }
+            if (!YtmRuntime.chosen && !MyspotiRuntime.spotify.ready.value && !localOrExtReady()) {
+                kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                    while (!MyspotiRuntime.spotify.ready.value && !localOrExtReady()) kotlinx.coroutines.delay(50)
+                }
             }
-            if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
-            if (NativeAudio.on && _activeDevice.value == null && !YtmRuntime.chosen) {
+            if (userActedAt > startedAt || app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
+            if (!localOrExtReady() && NativeAudio.on && _activeDevice.value == null && !YtmRuntime.chosen) {
                 runCatching { kotlinx.coroutines.withTimeoutOrNull(6_000L) { NativeAudio.ready() } }
             }
             if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return@launch
-            if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
+            if (userActedAt > startedAt || app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
             PlaybackService.ensureStarted(Graph.app)
             kotlinx.coroutines.withTimeoutOrNull(1_500L) {
                 while (!PlaybackService.isForeground) kotlinx.coroutines.delay(40)
             }
             if (!PlaybackService.isCarSessionActive) return@launch
             main.post {
+                if (userActedAt > startedAt) return@post
                 if (!PlaybackService.isCarSessionActive || !PlaybackService.autoPlayOnCarConnect(Graph.app)) return@post
                 if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@post
+                if (Graph.app.getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true) {
+                    AppLog.d("android auto connected: another app started playing, cancelling autoplay")
+                    return@post
+                }
                 carAutoPlayStartedAt = SystemClock.elapsedRealtime()
                 play(by = "android auto connect")
             }
@@ -484,6 +503,7 @@ object SongPlayer {
         // every 3 s, waking the main thread: it sleeps then, and a pushed state or a Connect device
         // wakes it (the long timeout is only a net against a missed wake).
         scope.launch { androidx.compose.runtime.snapshotFlow { _activeDevice.value }.collect { refreshWake.trySend(Unit) } }
+        scope.launch { androidx.compose.runtime.snapshotFlow { _queue.value }.collect { com.music.spotui.widget.MusicWidgetHub.onQueueChanged(widgetUpcomingItems()) } }
         scope.launch {
             var lastRead = 0L
             while (true) {
@@ -707,6 +727,10 @@ object SongPlayer {
         // "pause" to a paused player while the session still said playing (#108).
         override fun play() { SongPlayer.play(by = "media session"); pushNotification(null, boundState?.likeState?.value ?: false) }
         override fun pause() { SongPlayer.pause(by = "media session"); pushNotification(null, boundState?.likeState?.value ?: false) }
+        override fun onServiceStopped() {
+            com.music.spotui.widget.NowPlayingWidget.markPaused(Graph.app)
+            com.music.spotui.widget.MusicWidgetHub.markPaused(Graph.app)
+        }
         override fun ignoreSystemPause(): Boolean {
             if (!LocalPlayer.active.value || !SongPlayer.isPlaying() || !AccountSync.holdsSpotifyPage) return false
             return mirrorPauseGuard.echoes(SystemClock.elapsedRealtime())
@@ -751,6 +775,7 @@ object SongPlayer {
     private var savedAtMs = 0L
     /** A local-player session was put back paused at launch: play restarts it there, not through Spotify. */
     private var restoredLocal = false
+    private var restoredPrev: List<SongsModel> = emptyList()
     @Volatile private var resumeWhenReady = false
 
     private fun restoreLastTrack(state: CurrentSongState) {
@@ -774,7 +799,9 @@ object SongPlayer {
         val contextName = p.getString("contextName", "").orEmpty()
         registerContextName(contextUri, contextName)
         currentContextUri = contextUri
-        _nowPlaying.value = NowPlaying(uri = uri, contextUri = contextUri, contextName = contextName)
+        val prevList = com.music.spotui.data.preferences.LastSession.decodeQueue(p.getString("prevQueue", null))
+        restoredPrev = prevList
+        _nowPlaying.value = NowPlaying(uri = uri, contextUri = contextUri, contextName = contextName, prev = prevList.lastOrNull())
         state.updateSongState(
             coverUri = app.myspoti.host.android.Covers.large(p.getString("cover", "").orEmpty()),
             title = title,
@@ -805,23 +832,41 @@ object SongPlayer {
             )
             scheduleCarQueuePublish()
         }
+        val restoredCover = app.myspoti.host.android.Covers.large(p.getString("cover", "").orEmpty()).ifBlank { null }
+        val restoredSinger = p.getString("singer", "").orEmpty()
+        val restoredAlbum = p.getString("album", "").orEmpty()
+        com.music.spotui.widget.NowPlayingWidget.show(Graph.app, title = title, artist = restoredSinger, coverUrl = restoredCover, playing = false)
+        com.music.spotui.widget.MusicWidgetHub.showRestoredPaused(
+            context = Graph.app,
+            uri = uri,
+            title = title,
+            artist = restoredSinger,
+            album = restoredAlbum,
+            coverUrl = restoredCover,
+            durationMs = durationMs,
+            positionMs = positionMs,
+            queueItems = widgetUpcomingItems(),
+        )
     }
 
     /** Saved on track change and on play/pause (not on every state). */
     private fun saveLastTrack(
         song: SongsModel, uri: String, liked: Boolean, contextUri: String, contextName: String,
         source: String = com.music.spotui.data.preferences.LastSession.SOURCE_SPOTIFY, queue: List<SongsModel>? = null,
+        prev: List<SongsModel>? = null,
     ) {
         val key = "$uri|$playing|$liked|$source|$contextUri"
         if (uri.isBlank() || key == savedLast) return
         savedLast = key
-        savedSource = source; savedAtMs = System.currentTimeMillis(); restoredLocal = false
+        savedSource = source; savedAtMs = System.currentTimeMillis(); restoredLocal = false; restoredQueuePending = false
         val p = lastTrackPrefs()
         // No queue known yet for this song: the one saved with it stays (a pause, a like), another song's goes.
         val kept = if (queue.isNullOrEmpty() && p.getString("uri", "") == uri) p.getString("queue", "").orEmpty() else null
+        val keptPrev = if (prev == null && p.getString("uri", "") == uri) p.getString("prevQueue", "").orEmpty() else null
         p.edit()
             .putString("source", source).putLong("savedAt", savedAtMs)
             .putString("queue", kept ?: queue?.let(com.music.spotui.data.preferences.LastSession::encodeQueue).orEmpty())
+            .putString("prevQueue", keptPrev ?: prev?.takeLast(20)?.let(com.music.spotui.data.preferences.LastSession::encodeQueue).orEmpty())
             .putString("contextUri", contextUri).putString("contextName", contextName)
             .putString("uri", uri).putString("title", song.title).putString("singer", song.singer)
             .putString("album", song.album).putString("cover", song.coverUri)
@@ -864,7 +909,7 @@ object SongPlayer {
         clearSession()
         AppShuffle.forget()
         plainOrderDue = null
-        fallbackRest = null; fallbackPrev = null; fallbackRestartAtMs = 0L; webSpotifyDue = null; webSpotifyFallback = false
+        fallbackRest = null; fallbackPrev = null; fallbackRestartAtMs = 0L; localFallbackReturn = null; localFallbackRestartAtMs = 0L; webSpotifyDue = null; webSpotifyFallback = false
         fallbackWatch?.cancel(); fallbackWatch = null
         pendingSkip = 0; pendingSkips = 0; skipShownSeq++
         carQueue = emptyList(); carQueueCtx = ""; lastCarQueueFetchCtx = ""
@@ -902,6 +947,7 @@ object SongPlayer {
         // Its own end puts nothing back on screen: the seq it ends with is no longer the last.
         seekSeq++; seekJob?.cancel(); seekUntil = 0L; seekUri = ""
         stateSeen = false
+        restoredPrev = emptyList()
         playing = false; bufferingState.value = false; adState.value = false; durationMs = 0L; positionMs = 0L
         currentTrackId = ""; currentContextUri = ""
         contextRegistry.clear(); contextRows.clear(); contextNames.clear(); library.clear()
@@ -1042,6 +1088,28 @@ object SongPlayer {
             artist = artist,
             coverUrl = cover,
             playing = isPlaying() && !ad)
+        com.music.spotui.widget.MusicWidgetHub.update(
+            context = Graph.app,
+            uri = if (ad) "" else _nowPlaying.value.uri,
+            title = title,
+            artist = artist,
+            album = if (ad) "" else rawAlbum,
+            coverUrl = cover,
+            playing = isPlaying() && !ad,
+            ad = ad,
+            durationMs = if (ad) 0L else getDuration(),
+            positionMs = if (ad) 0L else getCurrentPosition(),
+            queueItems = if (ad) emptyList() else widgetUpcomingItems(),
+        )
+    }
+
+    private fun widgetUpcomingItems(): List<QueueItem> {
+        val currentUri = _nowPlaying.value.uri
+        val queuedAndNext = _queue.value.let { it.queued + it.nextUp }
+            .filter { it.song.title.isNotBlank() && (currentUri.isBlank() || it.uri != currentUri) }
+        if (queuedAndNext.isNotEmpty()) return queuedAndNext.take(2)
+        val fallback = _nowPlaying.value.next?.takeIf { it.title.isNotBlank() } ?: return emptyList()
+        return listOf(QueueItem(song = fallback, uri = fallback.url, uid = _nowPlaying.value.contextUri, provider = CONTEXT_FALLBACK_PROVIDER))
     }
 
     /** The hidden songs ("Not interested") skipped in a row; one met twice means the list holds nothing else. */
@@ -1448,7 +1516,7 @@ object SongPlayer {
             album = song.album,
         )
         pushNotification(song, liked)
-        saveLastTrack(song, uri, liked, effectiveCtx, effectiveCtxName, queue = spotifyQueueOf(id))
+        saveLastTrack(song, uri, liked, effectiveCtx, effectiveCtxName, queue = spotifyQueueOf(id), prev = listOfNotNull(_nowPlaying.value.prev))
         trackListen(uri, song, com.music.spotui.data.local.ListenHistory.Source.SPOTIFY, playing)
         // A song never asked about (the one restored at launch is not a change): its state is asked
         // once, not read as "not liked" until the next song. A failed ask is not repeated by every state.
@@ -1582,7 +1650,7 @@ object SongPlayer {
         // session's queue is still the one on screen with Spotify reporting an empty one:
         // the queue shown stays rather than being wiped (reported: the queue disappeared).
         val q = apiQueue
-        if (q == null || (restoredQueuePending && q.current == null && q.queued.isEmpty() && q.nextUp.isEmpty())) return@post
+        if (q == null || keepsRestoredQueue(q)) return@post
         _queue.value = EngineQueue()
         applyQueue(q)
     }
@@ -1594,13 +1662,16 @@ object SongPlayer {
      */
     @Volatile private var restoredQueuePending = false
 
+    private fun keepsRestoredQueue(q: app.myspoti.api.Queue): Boolean =
+        restoredQueuePending && (restoredLocal || (q.queued.isEmpty() && q.nextUp.isEmpty()))
+
     private fun applyQueue(q: app.myspoti.api.Queue?) {
         apiQueue = q
         if (MixedPlaylistQueue.active) {
             MixedPlaylistQueue.toEngineQueue()?.let { _queue.value = it }
             return
         }
-        if (restoredQueuePending && q != null && q.current == null && q.queued.isEmpty() && q.nextUp.isEmpty()) return
+        if (q != null && keepsRestoredQueue(q)) return
         // While a downloaded or local file plays, the queue shown is the local player's.
         if (q == null || LocalPlayer.active.value) return
         // A move is under way: its steps are not shown, the order dropped stays (see [queueMove]).
@@ -2075,6 +2146,32 @@ object SongPlayer {
             pendingContextTrackUri = null
             pendingContextUntil = 0L
         }
+        val incomingTrackId = if (song.startsWith("episode:") || song.startsWith("chapter:")) null else spotifyTrackIdForPlayback(song)
+        if (askExtensions) {
+            val curId = trackIdOf(_nowPlaying.value.uri)
+            val loadingFb = spotifyFallbackId != null && fallbackWatch?.isActive == true
+            val activeFbId = spotifyFallbackId?.takeIf {
+                it.isNotBlank() && (curId == it || (loadingFb && (fallbackPrev?.first == it || fallbackRest?.first == it)))
+            }
+            val savedFb = activeFbId?.let { id -> fallbackPrev?.takeIf { it.first == id } }
+            val fbSong = activeFbId?.let { id ->
+                savedFb?.third ?: _queue.value.current?.takeIf { it.spotifyTrackId == id } ?: snapshotCurrentSpotifySong(id)
+            }
+            val fbName = activeFbId?.let { id -> fallbackRest?.takeIf { it.first == id }?.third?.ifBlank { null } }
+                ?: _nowPlaying.value.contextName.ifBlank { knownContextName(_nowPlaying.value.contextUri) }
+            localFallbackReturn = com.music.spotui.extensions.AudioRoute.armFallbackReturn(
+                askExtensions = true,
+                localActive = LocalPlayer.active.value,
+                activeFallbackId = activeFbId,
+                incomingTrackId = incomingTrackId,
+                existing = localFallbackReturn,
+                fallbackSong = fbSong,
+                prevBefore = savedFb?.second.orEmpty(),
+                contextUri = _nowPlaying.value.contextUri,
+                contextName = fbName,
+            )
+            localFallbackRestartAtMs = 0L
+        }
         val contextSwitched = alone || targetCtx != currentContextUri
         if (contextSwitched) {
             _queue.value = EngineQueue()
@@ -2225,14 +2322,17 @@ object SongPlayer {
         songs: List<SongsModel>? = null, contextUri: String = "",
         spotifyFirst: Boolean = true,
         spotifySkip: Boolean = false,
+        preserveOrder: Boolean = false,
         play: suspend (isLatest: () -> Boolean, shown: (SongsModel) -> Unit) -> Boolean,
     ) {
         invalidateHandoff()
-        if (spotifyFirst && startSpotifyFirst(trackId, song, songs, contextName, contextUri, spotifySkip, start = fallback)) return
+        if (spotifyFirst && startSpotifyFirst(trackId, song, songs, contextName, contextUri, spotifySkip, preserveOrder = preserveOrder, start = fallback)) return
         val ask = routeAsk.incrementAndGet()
         val accountAtRequest = com.music.spotui.data.preferences.AccountProviderPref.id
         val isLatest = { routeAsk.get() == ask && com.music.spotui.data.preferences.AccountProviderPref.id == accountAtRequest }
         spotifyFallbackId = null; fallbackRest = null; fallbackPrev = null; fallbackRestartAtMs = 0L; fallbackWatch?.cancel(); fallbackWatch = null
+        localFallbackReturn = com.music.spotui.extensions.AudioRoute.keepBridgeForTrack(localFallbackReturn, trackId)
+        if (localFallbackReturn == null) localFallbackRestartAtMs = 0L
         cancelBurst()
         if (YtmWebPlayback.active) YtmWebPlayback.pause()
         else if (LocalPlayer.active.value) LocalPlayer.pause()
@@ -2256,7 +2356,17 @@ object SongPlayer {
                 if (isLatest()) {
                     AppLog.d("audio: no extension had ${song?.title ?: trackId}, Spotify plays")
                     spotifyPlayed.add(trackId)
-                    routingState.value = null; routingSongs = null; spotifyFallbackId = trackId; fallback()
+                    routingState.value = null; routingSongs = null; spotifyFallbackId = trackId
+                    val promoted = com.music.spotui.extensions.AudioRoute.promoteBridgeToFallbackPrev(
+                        localFallbackReturn, trackId, song?.takeIf { it.spotifyTrackId == trackId } ?: snapshotCurrentSpotifySong(trackId),
+                    )
+                    if (promoted != null) {
+                        fallbackPrev = promoted
+                        fallbackRestartAtMs = 0L
+                        localFallbackReturn = null
+                        localFallbackRestartAtMs = 0L
+                    }
+                    fallback()
                 }
             }
         }
@@ -2270,7 +2380,7 @@ object SongPlayer {
     /** Keep ready preferred sources (and downloads) direct; only a cold answer races Spotify startup. */
     private fun startSpotifyFirst(
         trackId: String, song: SongsModel?, songs: List<SongsModel>?, context: String, contextUri: String,
-        spotifySkip: Boolean, continueCurrent: Boolean = false, start: () -> Unit,
+        spotifySkip: Boolean, continueCurrent: Boolean = false, preserveOrder: Boolean = false, start: () -> Unit,
     ): Boolean {
         if (com.music.spotui.data.preferences.ExtensionStartupPref.waitForExtensions ||
             trackId.isBlank() || !MyspotiRuntime.isStarted || !spotifyPlaysHere() || !Extensions.hasAudioSource() || !OfflineStore.isOnline(Graph.app) ||
@@ -2280,7 +2390,7 @@ object SongPlayer {
         val session = sessionGen.get()
         val sourceOrder = Extensions.sourceLine(app.myspoti.extensions.Action.AUDIO_SOURCE)
         if (sourceOrder.firstOrNull() == com.music.spotui.extensions.ACCOUNT_SOURCE) return false
-        val shuffle = isShuffleOn()
+        val shuffle = if (preserveOrder) false else isShuffleOn()
         val before = api.player.state.value
         // A fresh state update alone cannot acknowledge a new pick of an already playing item.
         if (continueCurrent) {
@@ -2316,7 +2426,12 @@ object SongPlayer {
                             (spotifySkip && NativeAudio.on && tapSeq != previousTap)
                         if (dispatched) {
                             if (fallbackRest?.first != trackId) fallbackRest = null
-                            if (fallbackPrev?.first != trackId) { fallbackPrev = null; fallbackRestartAtMs = 0L }
+                            if (fallbackPrev?.first != trackId) {
+                                fallbackPrev = com.music.spotui.extensions.AudioRoute.promoteBridgeToFallbackPrev(
+                                    localFallbackReturn, trackId, song?.takeIf { it.spotifyTrackId == trackId } ?: snapshotCurrentSpotifySong(trackId),
+                                )
+                                fallbackRestartAtMs = 0L
+                            }
                             spotifyFallbackId = trackId
                         }
                     },
@@ -2383,6 +2498,8 @@ object SongPlayer {
                         ExtensionAudio.use(trackId, answer.stream)
                         spotifyPlayed.remove(trackId)
                         spotifyFallbackId = null; fallbackRest = null; fallbackPrev = null; fallbackRestartAtMs = 0L; fallbackWatch?.cancel(); fallbackWatch = null
+                        localFallbackReturn = com.music.spotui.extensions.AudioRoute.keepBridgeForTrack(localFallbackReturn, trackId)
+                        if (localFallbackReturn == null) localFallbackRestartAtMs = 0L
                         intendPaused(); playing = false // Already paused by the handoff.
                         LocalPlayer.play(answer.tracks, answer.index, shuffle, context, contextUri, position, continues = true)
                         AppLog.d("audio: Spotify-first handoff after ${SystemClock.elapsedRealtime() - issuedAt} ms")
@@ -2422,12 +2539,16 @@ object SongPlayer {
         if (!wasRouting && !coldLocal) return false
         val curId = (if (wasRouting) routingState.value else null) ?: trackIdOf(_nowPlaying.value.uri)
         val list = routingSongs?.takeIf { wasRouting && it.isNotEmpty() }
-            ?: _queue.value.let { q -> listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song } }.takeIf { it.isNotEmpty() }
+            ?: (restoredPrev + _queue.value.let { q -> listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song } })
+                .distinctBy { it.spotifyTrackId.ifBlank { it.url } }
+                .takeIf { it.isNotEmpty() }
         val idx = list?.indexOfFirst { it.spotifyTrackId == curId && curId.isNotBlank() } ?: -1
         val target = when {
             forward && idx >= 0 -> list?.getOrNull(idx + 1)
             forward -> _nowPlaying.value.next ?: _queue.value.let { it.queued + it.nextUp }.firstOrNull()?.song
             !forward && restartAllowed && !wasRouting && getCurrentPosition() > 3_000L -> {
+                positionMs = 0L
+                positionAt = SystemClock.elapsedRealtime()
                 seekTo(0L)
                 return true
             }
@@ -2437,11 +2558,23 @@ object SongPlayer {
         }
         if (target != null && target.spotifyTrackId.isNotBlank()) {
             restoredLocal = false
+            restoredPrev = emptyList()
             val ctx = (if (wasRouting) routingContextUri else _nowPlaying.value.contextUri).ifBlank { null }
             val nextSongs = when {
-                list != null && idx >= 0 && forward -> list.drop(idx + 1)
-                list != null && idx > 0 && !forward -> list.drop(idx - 1)
+                list != null && idx >= 0 && forward -> list
+                list != null && idx > 0 && !forward -> list
+                forward -> {
+                    val prevSong = _queue.value.current?.takeIf { it.spotifyTrackId == curId }
+                        ?: snapshotCurrentSpotifySong(curId).takeIf { curId.isNotBlank() && it.title.isNotBlank() }
+                    val up = upcomingSongs(target)
+                    if (prevSong != null && up.none { it.spotifyTrackId == prevSong.spotifyTrackId }) listOf(prevSong) + up else up
+                }
                 else -> upcomingSongs(target)
+            }
+            if (forward && !wasRouting && spotifyFallbackId == null && curId.isNotBlank() &&
+                com.music.spotui.extensions.AudioRoute.asks(target.spotifyTrackId, com.music.spotui.extensions.Extensions.hasAudioSource()) &&
+                (curId in spotifyPlayed || com.music.spotui.extensions.Extensions.missedLately(curId))) {
+                spotifyFallbackId = curId
             }
             val key = target.url.takeIf { it.startsWith("spotify:") || it.startsWith("episode:") || it.startsWith("chapter:") }
                 ?: (SPOTIFY_TRACK_PREFIX + target.spotifyTrackId)
@@ -2518,14 +2651,14 @@ object SongPlayer {
     internal fun hasSongAfter(): Boolean =
         _nowPlaying.value.next != null || (_queue.value.queued + _queue.value.nextUp).isNotEmpty()
 
-    internal fun playColdStepFromNative(forward: Boolean) {
+    internal fun playColdStepFromNative(forward: Boolean, immediate: Boolean = false) {
         main.post {
             val np = _nowPlaying.value
             val q = _queue.value
             val target = if (forward) {
                 np.next ?: (q.queued + q.nextUp).firstOrNull()?.song
             } else {
-                if (getCurrentPosition() > 3_000L) {
+                if (!immediate && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && getCurrentPosition() > 3_000L) {
                     seekTo(0L)
                     return@post
                 }
@@ -2613,6 +2746,8 @@ object SongPlayer {
         fallbackRest = Triple(id, LocalPlayer.upcoming().map { (_, u) -> localSong(u).copy(spotifyTrackId = LocalPlayer.spotifyIdOf(u)) }, LocalPlayer.contextName)
         fallbackPrev = Triple(id, prevSongs, currentSong)
         fallbackRestartAtMs = 0L
+        localFallbackReturn = null
+        localFallbackRestartAtMs = 0L
         playSong(buildSpotifyPlayQuery(id, t.title, t.artist), contextUri = LocalPlayer.contextUri.ifBlank { null },
             positionMs = positionMs.takeIf { it > 0 }, askExtensions = false)
         watchFallback(id, t.title)
@@ -2908,6 +3043,18 @@ object SongPlayer {
     private var fallbackRest: Triple<String, List<SongsModel>, String>? = null
     private var fallbackPrev: Triple<String, List<SongsModel>, SongsModel>? = null
     private var fallbackRestartAtMs = 0L
+    private var localFallbackReturn: com.music.spotui.extensions.AudioRoute.FallbackReturn? = null
+    private var localFallbackRestartAtMs = 0L
+
+    private fun snapshotCurrentSpotifySong(trackId: String): SongsModel = SongsModel(
+        id = songIdFor(trackId, SPOTIFY_TRACK_PREFIX + trackId),
+        title = boundState?.title?.value.orEmpty(),
+        album = boundState?.album?.value.orEmpty(),
+        singer = boundState?.singer?.value.orEmpty(),
+        coverUri = boundState?.coverUri?.value.orEmpty(),
+        url = SPOTIFY_TRACK_PREFIX + trackId,
+        spotifyTrackId = trackId,
+    )
 
     /**
      * [target], played after [leftId], asked to the extensions as a pick is, with [songs] (from it
@@ -2937,8 +3084,10 @@ object SongPlayer {
         if (!com.music.spotui.extensions.AudioRoute.backFromFallback(spotifyFallbackId, leftId, id,
                 com.music.spotui.extensions.Extensions.hasAudioSource(), remote)) return false
         val leftHistory = if (forward) {
+            val leftFallback = _queue.value.current?.takeIf { it.spotifyTrackId == leftId }
+                ?: snapshotCurrentSpotifySong(leftId).takeIf { it.title.isNotBlank() }
             (fallbackPrev?.takeIf { it.first == leftId }?.let { (_, prevs, cur) -> prevs + cur }
-                ?: listOfNotNull(_queue.value.current?.takeIf { it.spotifyTrackId == leftId }))
+                ?: listOfNotNull(leftFallback))
                 .filter { it.spotifyTrackId.isNotBlank() && it.spotifyTrackId != id }
         } else emptyList()
         if (id in spotifyPlayed || com.music.spotui.extensions.Extensions.missedLately(id)) {
@@ -2978,6 +3127,19 @@ object SongPlayer {
             }
             action
         } else fallback
+        if (forward && leftHistory.isNotEmpty()) {
+            localFallbackReturn = com.music.spotui.extensions.AudioRoute.FallbackReturn(
+                fallbackSong = leftHistory.last(),
+                afterTrackId = id,
+                prevBefore = leftHistory.dropLast(1),
+                contextUri = ctx,
+                contextName = name,
+            )
+            localFallbackRestartAtMs = 0L
+        } else if (!forward) {
+            localFallbackReturn = null
+            localFallbackRestartAtMs = 0L
+        }
         if (forward && !spotifyFirst && !com.music.spotui.data.preferences.ExtensionStartupPref.waitForExtensions &&
             local == null && api.player.state.value?.item?.uri == SPOTIFY_TRACK_PREFIX + id) {
             // Automatic advance already started this song. Resolve without pausing or
@@ -2985,12 +3147,12 @@ object SongPlayer {
             invalidateHandoff()
             spotifyFallbackId = id
             val resolving = startSpotifyFirst(id, target, routeList, name, ctx,
-                spotifySkip = false, continueCurrent = true) {}
+                spotifySkip = false, continueCurrent = true, preserveOrder = keepOrder) {}
             AppLog.d("audio: automatic advance keeps Spotify playing; handoff resolving=$resolving")
             return true
         }
         playThroughExtensions(id, target, name, fallbackAction, songs = routeList, contextUri = ctx,
-            spotifyFirst = spotifyFirst && local == null && target.spotifyTrackId == asked.spotifyTrackId, spotifySkip = forward) { isLatest, shown ->
+            spotifyFirst = spotifyFirst && local == null && target.spotifyTrackId == asked.spotifyTrackId, spotifySkip = forward, preserveOrder = keepOrder) { isLatest, shown ->
             com.music.spotui.extensions.ExtensionAudio.route(id, routeList, name, shuffle, ctx, isLatest, shown)
         }
         return true
@@ -3036,7 +3198,10 @@ object SongPlayer {
             return false
         }
         val q = _queue.value
-        val songs = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == id } }
+        val prev = if (restoredLocal) restoredPrev.filter { it.spotifyTrackId != id } else emptyList()
+        if (restoredLocal) restoredPrev = emptyList()
+        val base = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == id } }
+        val songs = base?.let { prev + it }
         AppLog.d("audio: resume of $id asked to the extensions")
         playSong(np.uri, contextUri = np.contextUri.ifBlank { null }, positionMs = getCurrentPosition(), songs = songs)
         return true
@@ -3376,7 +3541,7 @@ object SongPlayer {
         if (MixedPlaylistQueue.active) { MixedPlaylistQueue.step(forward = true); return }
         if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) { YtmWebPlayback.step(true); return }
         if (stepWhileRoutingOrCold(forward = true)) return
-        if (LocalPlayer.active.value) { LocalPlayer.next(); return }
+        if (LocalPlayer.active.value) { localFallbackReturn = null; localFallbackRestartAtMs = 0L; LocalPlayer.next(); return }
         cancelRepeatOnce("next")
         com.music.spotui.extensions.Extensions.skipAsked("forward")
         // Spotify is refusing licences: every skip asks for one more and makes the limit last
@@ -3631,19 +3796,83 @@ object SongPlayer {
         return "shuffle=${api.player.state.value?.shuffle} next=[$up]"
     }
 
-    fun previous(by: String = "user") {
+    private var mixedRestartAtMs = 0L
+    private var mixedRestartUri = ""
+    fun previous(by: String = "user") = previousInternal(by = by, immediate = com.music.spotui.data.preferences.ImmediatePreviousPref.on)
+    private fun previousInternal(by: String, immediate: Boolean) {
         AppLog.d("previous asked by $by")
         userActed()
         Haptics.click()
         if (MixedPlaylistQueue.active) {
-            if (getCurrentPosition() > 3_000L) seekTo(0L) else MixedPlaylistQueue.step(forward = false)
+            val nowElapsed = SystemClock.elapsedRealtime()
+            val curUri = _nowPlaying.value.uri
+            val recentRestart = mixedRestartUri == curUri && nowElapsed - mixedRestartAtMs <= 3_000L
+            if (!immediate && getCurrentPosition() > 3_000L && !recentRestart) {
+                mixedRestartAtMs = nowElapsed; mixedRestartUri = curUri; seekTo(0L)
+            } else {
+                mixedRestartAtMs = 0L; mixedRestartUri = ""; MixedPlaylistQueue.step(forward = false)
+            }
             return
         }
-        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) { YtmWebPlayback.step(false); return }
-        if (stepWhileRoutingOrCold(forward = false)) return
-        if (LocalPlayer.active.value) { LocalPlayer.previous(); return }
+        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) { YtmWebPlayback.step(false, restartAllowed = !immediate); return }
+        if (stepWhileRoutingOrCold(forward = false, restartAllowed = !immediate)) return
+        if (LocalPlayer.active.value) {
+            val curLocal = LocalPlayer.current()
+            val curTrackId = curLocal?.let { LocalPlayer.spotifyIdOf(it) }
+            val nowElapsed = SystemClock.elapsedRealtime()
+            val recentRestart = nowElapsed - localFallbackRestartAtMs <= 3_000L
+            val canPlayOnSpotify = accountPlays && _activeDevice.value == null && !com.music.spotui.data.DataSaver.active
+            when (com.music.spotui.extensions.AudioRoute.localPreviousAction(
+                bridge = localFallbackReturn,
+                currentTrackId = curTrackId,
+                positionMs = LocalPlayer.position(),
+                recentRestart = recentRestart,
+                canPlayOnSpotify = canPlayOnSpotify,
+                immediate = immediate,
+            )) {
+                com.music.spotui.extensions.AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK -> {
+                    if (MyspotiRuntime.host.licenseLimited()) {
+                        android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.spotify_limited, android.widget.Toast.LENGTH_SHORT).show()
+                        return
+                    }
+                    val bridge = localFallbackReturn!!
+                    localFallbackReturn = null
+                    localFallbackRestartAtMs = 0L
+                    cancelRepeatOnce("previous")
+                    com.music.spotui.extensions.Extensions.skipAsked("backward")
+                    intendPlaying()
+                    val aSong = bridge.fallbackSong
+                    val aId = aSong.spotifyTrackId
+                    val curSong = curLocal?.let { localSong(it).copy(spotifyTrackId = curTrackId.orEmpty()) }
+                    val upSongs = LocalPlayer.upcoming()
+                        .map { (_, u) -> localSong(u).copy(spotifyTrackId = LocalPlayer.spotifyIdOf(u)) }
+                        .filter { it.spotifyTrackId.isNotBlank() && it.spotifyTrackId != aId && it.spotifyTrackId != curTrackId }
+                    val restAfterA = listOfNotNull(curSong) + upSongs
+                    val ctxName = bridge.contextName.ifBlank { LocalPlayer.contextName }
+                    val ctxUri = bridge.contextUri.ifBlank { LocalPlayer.contextUri }.ifBlank { null }
+                    spotifyPlayed.add(aId)
+                    spotifyFallbackId = aId
+                    fallbackRest = Triple(aId, restAfterA, ctxName)
+                    fallbackPrev = Triple(aId, bridge.prevBefore, aSong)
+                    fallbackRestartAtMs = 0L
+                    playSong(buildSpotifyPlayQuery(aId, aSong.title, aSong.singer), contextUri = ctxUri, positionMs = null, askExtensions = false)
+                    watchFallback(aId, aSong.title)
+                    return
+                }
+                com.music.spotui.extensions.AudioRoute.LocalPrevAction.RESTART_LOCAL -> {
+                    localFallbackRestartAtMs = nowElapsed
+                    LocalPlayer.seekTo(0L)
+                    return
+                }
+                com.music.spotui.extensions.AudioRoute.LocalPrevAction.DELEGATE_LOCAL -> {
+                    localFallbackRestartAtMs = 0L
+                    if (immediate) LocalPlayer.previousItem() else LocalPlayer.previous()
+                    return
+                }
+            }
+        }
         cancelRepeatOnce("previous")
-        if (getCurrentPosition() <= 3_000) com.music.spotui.extensions.Extensions.skipAsked("backward")
+        if (immediate || getCurrentPosition() <= 3_000) com.music.spotui.extensions.Extensions.skipAsked("backward")
         if (MyspotiRuntime.host.licenseLimited()) {
             android.widget.Toast.makeText(Graph.app, app.myspoti.engine.R.string.spotify_limited, android.widget.Toast.LENGTH_SHORT).show()
             return
@@ -3677,7 +3906,7 @@ object SongPlayer {
         armExtensionReentry(leftId)
         val nowElapsed = SystemClock.elapsedRealtime()
         val recentRestart = nowElapsed - fallbackRestartAtMs <= 3_000L
-        val stepBack = getCurrentPosition() <= 3_000L || recentRestart
+        val stepBack = immediate || getCurrentPosition() <= 3_000L || recentRestart
         val savedMatch = if (_activeDevice.value == null && !routing) {
             fallbackPrev?.takeIf { it.first == leftId && it.second.isNotEmpty() }
         } else null
@@ -3702,6 +3931,8 @@ object SongPlayer {
                     fallbackRest = Triple(prevId, listOf(savedMatch.third) + restTail, prevName)
                     fallbackPrev = Triple(prevId, prevBefore, prevTarget)
                     fallbackRestartAtMs = 0L
+                    localFallbackReturn = null
+                    localFallbackRestartAtMs = 0L
                     playSong(buildSpotifyPlayQuery(prevId, prevTarget.title, prevTarget.singer), contextUri = ctxUri, positionMs = null, askExtensions = false)
                     watchFallback(prevId, prevTarget.title)
                 }
@@ -3714,7 +3945,7 @@ object SongPlayer {
             } else _nowPlaying.value.prev?.let { t ->
                 fallbackRestartAtMs = 0L
                 val songs = listOf(t) + upcomingSongs(_queue.value.current ?: t).filter { it.spotifyTrackId != t.spotifyTrackId }
-                if (backToExtensions(t, leftId, songs, forward = false) { intendPlaying(); transport(pullBack = false) { api.player.previous() } }) return
+                if (backToExtensions(t, leftId, songs, forward = false) { intendPlaying(); transport(pullBack = false) { MyspotiRuntime.spotify.player.previous(immediate = immediate) } }) return
             }
         } else if (savedMatch != null) {
             fallbackRestartAtMs = nowElapsed
@@ -3728,10 +3959,10 @@ object SongPlayer {
             pendingSkip = 0
             pendingTrackId = null
             pendingItemUri = null
-            NativeAudio.skipPrevQueued()
+            NativeAudio.skipPrevQueued(immediate = immediate)
             return
         }
-        transport(waitReady = !stateSeen, checkAfter = true, pullBack = false) { api.player.previous() }
+        transport(waitReady = !stateSeen, checkAfter = true, pullBack = false) { MyspotiRuntime.spotify.player.previous(immediate = immediate) }
     }
 
     /** Tracks shufflePlay plays without a context: the first one, plus up to 49 queued. */
@@ -4067,21 +4298,7 @@ object SongPlayer {
     /** The in-app swipe and button: [next], which shows the song it lands on at once. */
     fun swipeNext() = next()
 
-    fun swipePrevious() {
-        userActed()
-        Haptics.click()
-        if (YtmWebPlayback.active || (!LocalPlayer.active.value && YtmRuntime.chosen && _nowPlaying.value.uri.startsWith("ytmusic:track:"))) {
-            YtmWebPlayback.step(false, restartAllowed = false); return
-        }
-        if (stepWhileRoutingOrCold(forward = false, restartAllowed = false)) return
-        if (LocalPlayer.active.value) { LocalPlayer.previousItem(); return }
-        val np = _nowPlaying.value
-        val target = np.prev ?: return
-        val uri = target.url.takeIf { it.startsWith("spotify:") || it.startsWith("episode:") || it.startsWith("chapter:") }
-            ?: target.spotifyTrackId.takeIf { it.isNotBlank() }?.let { SPOTIFY_TRACK_PREFIX + it } ?: return
-        cancelBurst()
-        playSong(uri, contextUri = np.contextUri.ifBlank { null }, songs = upcomingSongs(target))
-    }
+    fun swipePrevious() = previousInternal(by = "swipe", immediate = true)
 
     /**
      * A seek the page has not shown yet: the song, the position asked for, when it was asked and
@@ -5302,9 +5519,10 @@ object SongPlayer {
             trackListen("local:${t.id}", song, source, isPlaying)
             // An extension's stream or a download (it has a Spotify id): kept to come back to at launch.
             if (likeUri != null) {
+                val prev = LocalPlayer.preceding().map { localSong(it.second) }.filter { com.music.spotui.data.offline.OfflineSongKey.of(it).isNotBlank() }
                 val rest = LocalPlayer.upcoming().map { localSong(it.second) }.filter { com.music.spotui.data.offline.OfflineSongKey.of(it).isNotBlank() }
                 saveLastTrack(song.copy(coverUri = cover), likeUri, liked, LocalPlayer.contextUri, LocalPlayer.contextName,
-                    com.music.spotui.data.preferences.LastSession.SOURCE_LOCAL, listOf(song) + rest)
+                    com.music.spotui.data.preferences.LastSession.SOURCE_LOCAL, listOf(song) + rest, prev = prev)
             }
         }
     }
@@ -5317,14 +5535,18 @@ object SongPlayer {
         if (!restoredLocal) return false
         restoredLocal = false
         val q = _queue.value
-        val songs = listOfNotNull(q.current) + q.nextUp.map { it.song }
+        val curId = q.current?.spotifyTrackId
         val store = com.music.spotui.data.offline.OfflineStore
         val downloads = store.list().associateBy { it.trackId }
-        if (songs.firstOrNull()?.spotifyTrackId?.let(downloads::containsKey) != true) return false
+        if (curId?.let(downloads::containsKey) != true) return false
+        val prev = restoredPrev.filter { it.spotifyTrackId != curId }
+        restoredPrev = emptyList()
+        val songs = prev + listOfNotNull(q.current) + q.nextUp.map { it.song }
         val list = songs.mapNotNull { downloads[it.spotifyTrackId] }.map(store::toLocalTrack)
+        val startIndex = list.indexOfFirst { LocalPlayer.spotifyIdOf(it) == curId }.coerceAtLeast(0)
         // In the list it was played in, as the extensions' resume does.
         val np = _nowPlaying.value
-        LocalPlayer.play(list, 0, startMs = getCurrentPosition(), context = np.contextName.ifBlank { null }, contextUri = np.contextUri)
+        LocalPlayer.play(list, startIndex, startMs = getCurrentPosition(), context = np.contextName.ifBlank { null }, contextUri = np.contextUri)
         return true
     }
 

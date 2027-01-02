@@ -21,6 +21,58 @@ object AudioRoute {
     fun backFromFallback(fallbackId: String?, currentId: String, targetId: String?, hasAudioSource: Boolean, remote: Boolean): Boolean =
         hasAudioSource && !remote && !fallbackId.isNullOrBlank() && fallbackId == currentId && !targetId.isNullOrBlank() && targetId != currentId
 
+    enum class LocalPrevAction { DELEGATE_LOCAL, RESTART_LOCAL, RETURN_TO_FALLBACK }
+
+    data class FallbackReturn(
+        val fallbackSong: SongsModel,
+        val afterTrackId: String,
+        val prevBefore: List<SongsModel> = emptyList(),
+        val contextUri: String = "",
+        val contextName: String = "",
+    )
+
+    fun armFallbackReturn(
+        askExtensions: Boolean,
+        localActive: Boolean,
+        activeFallbackId: String?,
+        incomingTrackId: String?,
+        existing: FallbackReturn?,
+        fallbackSong: SongsModel?,
+        prevBefore: List<SongsModel> = emptyList(),
+        contextUri: String = "",
+        contextName: String = "",
+    ): FallbackReturn? {
+        if (!askExtensions) return existing
+        if (!localActive && !activeFallbackId.isNullOrBlank() && !incomingTrackId.isNullOrBlank() &&
+            incomingTrackId != activeFallbackId && fallbackSong != null) {
+            return FallbackReturn(fallbackSong, incomingTrackId, prevBefore, contextUri, contextName)
+        }
+        return null
+    }
+
+    fun keepBridgeForTrack(bridge: FallbackReturn?, trackId: String): FallbackReturn? =
+        bridge?.takeIf { it.afterTrackId == trackId }
+
+    fun promoteBridgeToFallbackPrev(
+        bridge: FallbackReturn?,
+        trackId: String,
+        currentSong: SongsModel,
+    ): Triple<String, List<SongsModel>, SongsModel>? =
+        bridge?.takeIf { it.afterTrackId == trackId }?.let { Triple(trackId, it.prevBefore + it.fallbackSong, currentSong) }
+
+    fun localPreviousAction(
+        bridge: FallbackReturn?,
+        currentTrackId: String?,
+        positionMs: Long,
+        recentRestart: Boolean,
+        canPlayOnSpotify: Boolean,
+        immediate: Boolean = false,
+    ): LocalPrevAction {
+        if (bridge == null || !canPlayOnSpotify || currentTrackId.isNullOrBlank()) return LocalPrevAction.DELEGATE_LOCAL
+        if (currentTrackId != bridge.afterTrackId) return LocalPrevAction.DELEGATE_LOCAL
+        return if (immediate || positionMs <= 3_000L || recentRestart) LocalPrevAction.RETURN_TO_FALLBACK else LocalPrevAction.RESTART_LOCAL
+    }
+
     /**
      * The songs to play when [trackId] is picked: [given] when it holds it (a list, a search
      * result), else the song alone as [lookup] finds it (a link, a block: only the uri is known).

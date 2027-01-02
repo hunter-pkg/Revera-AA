@@ -1,5 +1,5 @@
 name: Feature Idea
-description: Suggest an improvement for Revera AA or Android Auto
+description: Suggest an improvement for IMA Music or Android Auto
 labels: ["enhancement"]
 body:
   - type: textarea

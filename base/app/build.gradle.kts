@@ -31,13 +31,20 @@ val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
  * instead of trying an APK it cannot install over itself.
  */
 val APK_NAME = "IMA"
-val projectUrl = "https://github.com/hunter-pkg/Revera-AA"
+val projectUrl = "https://github.com/hunter-pkg/ima-music"
 
 android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("roborazzi.test.record", "true") }
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    System.getProperty("robolectric.dependency.repo.url")
+                        ?: "https://maven-central.storage-download.googleapis.com/maven2/",
+                )
+            }
         }
     }
     namespace = "app.myspoti.engine"
@@ -50,9 +57,18 @@ android {
     val version = rootProject.extra["reveraVersionName"] as String
     // "-beta" as in UpdateChecker.isBeta, one predicate for the app id, the label and the log stripping.
     val beta = findProperty("appVersionName") == null || version.contains("-beta")
+    val publicBeta = findProperty("appVersionName") != null && version.contains("-beta")
     defaultConfig {
-        applicationId = if (automixLab) "app.revera.automixlab" else "app.revera.aa"
-        manifestPlaceholders["appLabel"] = if (automixLab) "IMA Mix Lab" else "IMA"
+        applicationId = when {
+            automixLab -> "ima.music.automixlab"
+            publicBeta -> "ima.music.beta"
+            else -> "ima.music"
+        }
+        manifestPlaceholders["appLabel"] = when {
+            automixLab -> "IMA Mix Lab"
+            publicBeta -> "IMA Beta"
+            else -> "IMA"
+        }
         // The adb command line (com.music.spotui.cli): betas and debug builds only.
         manifestPlaceholders["cliEnabled"] = beta.toString()
         minSdk = 29
@@ -60,7 +76,7 @@ android {
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
         versionCode = rootProject.extra["reveraVersionCode"] as Int
         versionName = version
-        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "hunter-pkg/Revera-AA"
+        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "hunter-pkg/ima-music"
         buildConfigField("String", "UPDATE_BASE_URL", "\"https://api.github.com/repos/$updateRepo\"")
         buildConfigField("String", "PROJECT_URL", "\"$projectUrl\"")
         buildConfigField("String", "APK_NAME", "\"$APK_NAME\"")

@@ -29,7 +29,7 @@ import com.music.spotui.ui.theme.AppText
 @Composable
 fun BatteryBackgroundPrompt() {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("revera_announcements", Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("ima_announcements", Context.MODE_PRIVATE) }
     var visible by remember {
         mutableStateOf(!BatteryExemption.isExempt(context) && !prefs.getBoolean("battery_prompt_dismissed_v1", false))
     }

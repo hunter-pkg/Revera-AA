@@ -103,6 +103,7 @@ class NativeEngine(
     val now: kotlinx.coroutines.flow.StateFlow<Now?> = _now
     @Volatile var suppressPausedWrap: () -> Boolean = { false }
     @Volatile var hasPendingSkip: () -> Boolean = { false }
+    @Volatile var alwaysSkipPrevious: () -> Boolean = { false }
     private val waitingSkips = kotlinx.coroutines.flow.MutableStateFlow(0)
     private fun adjustWaitingSkips(delta: Int) {
         while (true) { val c = waitingSkips.value; if (waitingSkips.compareAndSet(c, (c + delta).coerceAtLeast(0))) return }
@@ -547,11 +548,11 @@ class NativeEngine(
     }
 
     /** The Web Player's previous button: back to 0 past ~3 s, else the previous track (connect capture 2026-10-26). */
-    suspend fun previous() {
+    suspend fun previous(immediate: Boolean = false) {
         clearPendingPlay()
         val now = env.nowMs()
         val pos = current?.lastPosition ?: 0
-        if (pos > 3_000 && now - lastRestartAtMs > 3_000) {
+        if (!immediate && !alwaysSkipPrevious() && pos > 3_000 && now - lastRestartAtMs > 3_000) {
             lastRestartAtMs = now
             seekTo(0)
         } else {

@@ -265,7 +265,7 @@ fun PlayerScreen(navController: NavController) {
         { dir ->
             val now = android.os.SystemClock.elapsedRealtime()
             val pos = SongPlayer.getCurrentPosition()
-            if (dir > 0 && pos > 3_000L && now - classicLastRewindMs > 3_000L) {
+            if (dir > 0 && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && pos > 3_000L && now - classicLastRewindMs > 3_000L) {
                 classicLastRewindMs = now
                 titleScope.launch {
                     classicSlideAlpha.snapTo(1f)
@@ -313,6 +313,10 @@ fun PlayerScreen(navController: NavController) {
                 when (page) {
                     2 -> SongPlayer.swipeNext()
                     0 -> SongPlayer.swipePrevious()
+                }
+                kotlinx.coroutines.delay(300L)
+                if (artworkPagerState.currentPage != 1 && !artworkPagerState.isScrollInProgress) {
+                    artworkPagerState.scrollToPage(1)
                 }
             }
     }
@@ -843,7 +847,7 @@ fun PlayerScreen(navController: NavController) {
             title = songTitle,
             artist = songSinger,
             album = playerViewModel.currentSongAlbum.value,
-            accentColor = dominentColor,
+            accentColor = if (showLyrics) dominentColor else coverColor,
             onClose = { showLyrics = false },
         )
         // Full-screen clip: the video over everything, turned sideways, with its own controls.

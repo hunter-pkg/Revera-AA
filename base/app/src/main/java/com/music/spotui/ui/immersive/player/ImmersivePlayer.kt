@@ -310,6 +310,8 @@ private class CoverSwipeController(private val scope: CoroutineScope) {
         settleJob?.cancel()
         outgoingCoverUrl = null
         incomingCoverUrl = null
+        overrideCoverUrl = null
+        lockedOutCovers = emptySet()
         settleJob = scope.launch {
             enterAlpha.snapTo(1f)
             launch {
@@ -335,11 +337,13 @@ private class CoverSwipeController(private val scope: CoroutineScope) {
     ) {
         val effectiveSpan = spanPx.takeIf { it > 1f } ?: fallbackSpanPx.coerceAtLeast(1f)
         val now = android.os.SystemClock.elapsedRealtime()
-        if (direction > 0 && positionMs > 3_000L && now - lastRewindAtMs > 3_000L) {
+        if (direction > 0 && !com.music.spotui.data.preferences.ImmediatePreviousPref.on && positionMs > 3_000L && now - lastRewindAtMs > 3_000L) {
             lastRewindAtMs = now
             settleJob?.cancel()
             outgoingCoverUrl = null
             incomingCoverUrl = null
+            overrideCoverUrl = null
+            lockedOutCovers = emptySet()
             trigger()
             settleJob = scope.launch {
                 enterAlpha.snapTo(1f)
@@ -1269,7 +1273,7 @@ private fun RowScope.PlayerCredits(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { actions.openAlbum() }
-                    .titleMarquee(enabled = scrolls, iterations = Int.MAX_VALUE),
+                    .titleMarquee(enabled = scrolls, iterations = 3),
             )
         }
         if (!state.adPlaying) {
@@ -1284,7 +1288,7 @@ private fun RowScope.PlayerCredits(
                 onTextLayout = { if (it.hasVisualOverflow) lineScrolls.value = true },
                 modifier = Modifier
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { actions.openArtist() }
-                    .titleMarquee(enabled = scrolls && lineScrolls.value, iterations = Int.MAX_VALUE),
+                    .titleMarquee(enabled = scrolls && lineScrolls.value, iterations = 3),
             )
         }
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+* **Standalone IMA Music package (`ima.music`):** Install this update from the release page to move to the new standalone app. Once opened, tap **Uninstall** when prompted to remove the previous app copy (Morphe users: install the updated `1.4.0` Morphe build and uninstall the old copy).
+* **Home screen widgets & cooler performance:** Added Compact, Quality & Lyrics, and Dashboard home screen widgets, reduced cold start and background warmth, removed idle Liquid Glass GPU loops, and sped up synced lyrics loading.
+* **Android Auto & playback reliability:** Faster cold Android Auto autoplay with full queue retention, active audio hijack protection, fixed spontaneous playback after long pauses, instant album cover right swipe and optional always skip Previous, and preserved preceding tracks across cold restarts.
+
 ## 1.3.2
 
 * Fixed the Previous button failing to switch back to the previous track when a song falls back to Spotify playback.

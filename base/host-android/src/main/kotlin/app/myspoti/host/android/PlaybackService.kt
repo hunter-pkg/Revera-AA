@@ -117,6 +117,7 @@ interface PlaybackControls {
     fun setShuffle(on: Boolean) {}
     fun startRadio() {}
     fun cycleRepeat() {}
+    fun onServiceStopped() {}
     /** What plays is a podcast episode. */
     val isEpisode: Boolean get() = false
     /** Skips [deltaMs] within the episode; at its end, goes on to the next item. */
@@ -222,6 +223,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        if (!playingRemote) controls?.onServiceStopped()
         instance = null
         releaseLocks()
         session.release()
@@ -246,6 +248,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // the setting off): between two songs, or held by a call or another app's sound, the
         // player started again on its own once the service had gone.
         if (current != null) controls?.pause()
+        controls?.onServiceStopped()
         if (!sounding) { stopSelf(); return }
         handler.postDelayed({
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -405,6 +408,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     private fun apply(raw: NowPlayingInfo) {
+        if (!session.isActive) session.isActive = true
         // Every surface fed from here (notification, lock screen, car, Bluetooth) is large: the queue and
         // the lists hand over the 64/300 px id, whatever the caller did; also the key of the cover cache.
         val info = raw.coverUrl?.let { raw.copy(coverUrl = Covers.large(it)) } ?: raw
@@ -814,11 +818,14 @@ class PlaybackService : MediaBrowserServiceCompat() {
             lastCarConnectSeenAt = now
             if (autoPlayOnCarConnect(this)) {
                 carAutoPlayBlockUntil = 0L
-                if (freshConnect && now - lastCarAutoPlayAt >= 4_000L && !PhoneCall.busy && current?.playing != true && current?.buffering != true) {
+                val otherAudioPlaying = getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
+                if (freshConnect && now - lastCarAutoPlayAt >= 4_000L && !PhoneCall.busy && !otherAudioPlaying && current?.playing != true && current?.buffering != true) {
                     lastCarAutoPlayAt = now
                     AppLog.d("android auto connected: triggering immediate autoplay")
                     if (controls != null) command("car auto-play") { onCarConnected() }
                     else pendingCarAutoPlay = true
+                } else if (otherAudioPlaying && current?.playing != true) {
+                    AppLog.d("android auto connected: another app is playing audio, skipping autoplay")
                 }
             } else if (freshConnect && current?.playing != true && current?.buffering != true) {
                 carAutoPlayBlockUntil = now + 6_000L

@@ -30,6 +30,7 @@ object Graph {
         com.music.spotui.data.preferences.applyStreamingQuality(application)
         // The crossfade length (0 = off), in the player from the first song on.
         com.music.spotui.data.preferences.applyCrossfade(com.music.spotui.data.preferences.getCrossfadeSeconds(application))
+        com.music.spotui.data.preferences.applyImmediatePrevious(com.music.spotui.data.preferences.ImmediatePreviousPref.on)
         com.music.spotui.data.local.ListenHistory.init(application)
         // Downloaded songs (private storage), and the downloads left unfinished last time.
         // Supporter thank-yous (accent colour) before any screen draws.

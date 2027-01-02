@@ -31,6 +31,55 @@ class AudioRouteTest {
         assertFalse(AudioRoute.backFromFallback("a", "a", "b", hasAudioSource = true, remote = true))
     }
 
+    @Test fun localPreviousReturnsToSpotifyFallbackBeforeRestartAndIgnoresUnplayedNeighbors() {
+        val bridge = AudioRoute.FallbackReturn(song("a"), afterTrackId = "b")
+        assertEquals(AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 1_500L, recentRestart = false, canPlayOnSpotify = true))
+        assertEquals(AudioRoute.LocalPrevAction.RESTART_LOCAL,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 12_000L, recentRestart = false, canPlayOnSpotify = true))
+        assertEquals(AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 12_000L, recentRestart = true, canPlayOnSpotify = true))
+        assertEquals(AudioRoute.LocalPrevAction.RETURN_TO_FALLBACK,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 45_000L, recentRestart = false, canPlayOnSpotify = true, immediate = true))
+        assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "c", positionMs = 45_000L, recentRestart = false, canPlayOnSpotify = true, immediate = true))
+        assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "c", positionMs = 500L, recentRestart = false, canPlayOnSpotify = true))
+        assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
+            AudioRoute.localPreviousAction(bridge, currentTrackId = "b", positionMs = 500L, recentRestart = false, canPlayOnSpotify = false))
+        assertEquals(AudioRoute.LocalPrevAction.DELEGATE_LOCAL,
+            AudioRoute.localPreviousAction(null, currentTrackId = "b", positionMs = 500L, recentRestart = false, canPlayOnSpotify = true))
+    }
+
+    @Test fun fallbackBridgeSurvivesInternalReplaysAndCoversDoubleFallbackAndHandoff() {
+        val a = song("a")
+        val b = song("b")
+        val prior = listOf(song("z"))
+        val armed = AudioRoute.armFallbackReturn(
+            askExtensions = true, localActive = false, activeFallbackId = "a", incomingTrackId = "b",
+            existing = null, fallbackSong = a, prevBefore = prior, contextUri = "spotify:playlist:1", contextName = "Mix",
+        )
+        assertEquals("b", armed?.afterTrackId)
+        assertEquals(a, armed?.fallbackSong)
+        // Internal replay (askExtensions = false) must keep A -> B intact.
+        assertEquals(armed, AudioRoute.armFallbackReturn(
+            askExtensions = false, localActive = false, activeFallbackId = null, incomingTrackId = "b",
+            existing = armed, fallbackSong = null,
+        ))
+        // Both double fallback and Spotify-first handoff restore A into fallbackPrev for B.
+        val promoted = AudioRoute.promoteBridgeToFallbackPrev(armed, "b", b)
+        assertEquals(listOf("z", "a"), promoted?.second?.map { it.spotifyTrackId })
+        assertEquals(b, promoted?.third)
+        assertNull(AudioRoute.promoteBridgeToFallbackPrev(armed, "c", song("c")))
+        // Kept across startLocal for B, dropped for unrelated C or new local play.
+        assertEquals(armed, AudioRoute.keepBridgeForTrack(armed, "b"))
+        assertNull(AudioRoute.keepBridgeForTrack(armed, "c"))
+        assertNull(AudioRoute.armFallbackReturn(
+            askExtensions = true, localActive = true, activeFallbackId = null, incomingTrackId = "c",
+            existing = armed, fallbackSong = null,
+        ))
+    }
+
     @Test fun theCallersListIsUsedWhenItHoldsTheSongElseTheSongIsLookedUp() = runBlocking {
         val list = listOf(song("a"), song("b"))
         var looked = 0

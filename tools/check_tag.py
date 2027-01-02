@@ -41,9 +41,10 @@ def check(tag, others):
             continue  # older tags in another format are not compared
         if mine[0] < MYSPOTI_MAJOR <= k[0] and k[0] == MYSPOTI_MAJOR:
             continue  # one of Myspoti's tags, not this line's
-        if (not stable or k[3] == 1) and k >= mine:
-            return (f'"{tag}" must be newer than the existing "{other}": a beta follows the last stable '
-                    f'(2.2.0 -> 2.2.1-beta.1 or 2.3.0-beta.1, then beta.2...), a stable follows its betas.')
+        if (mine[0] == 0) != (k[0] == 0):
+            continue
+        if k[3] == mine[3] and k >= mine:
+            return f'"{tag}" must be newer than the existing "{other}" in its release channel.'
     return None
 
 

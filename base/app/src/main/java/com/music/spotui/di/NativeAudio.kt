@@ -352,10 +352,12 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
     override suspend fun seek(positionMs: Long) { invalidateRecovery(); queuedSteps.set(0); engine?.seekTo(positionMs) }
     override suspend fun setSpeed(speed: Double) { commandAtMs = System.currentTimeMillis(); ready().setSpeed(speed) }
     override suspend fun next() { invalidateRecovery(); commandAtMs = System.currentTimeMillis(); ready().skipNext() }
-    override suspend fun previous() { invalidateRecovery(); commandAtMs = System.currentTimeMillis(); ready().previous() }
+    override suspend fun previous() = previous(immediate = false)
+    override suspend fun previous(immediate: Boolean) { invalidateRecovery(); commandAtMs = System.currentTimeMillis(); ready().previous(immediate = immediate) }
     override suspend fun skipTo(item: app.myspoti.api.NowPlaying, contextUri: String?, order: List<String>?, shuffle: Boolean?) {
         invalidateRecovery()
         queuedSteps.set(0)
+        forceImmediatePrev.set(false)
         val e = runCatching { ready() }.getOrElse {
             if (it !is java.io.IOException && com.music.spotui.data.NetworkStatus.isOnline(Graph.app)) {
                 setAside("it did not start (${it.message})")
@@ -375,6 +377,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
 
     private val queuedSteps = java.util.concurrent.atomic.AtomicInteger(0)
     private val lastNextTap = java.util.concurrent.atomic.AtomicLong(0)
+    private val forceImmediatePrev = java.util.concurrent.atomic.AtomicBoolean(false)
     private const val NEXT_QUIET_MS = 350L
     private const val NEXT_BATCH_MAX_MS = 3_500L
 
@@ -406,7 +409,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
         drainSteps()
     }
 
-    fun skipPrevQueued() {
+    fun skipPrevQueued(immediate: Boolean = false) {
         invalidateRecovery()
         lastNextTap.set(android.os.SystemClock.elapsedRealtime())
         val cur = queuedSteps.get()
@@ -414,6 +417,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
             queuedSteps.decrementAndGet()
             return
         }
+        if (immediate) forceImmediatePrev.set(true)
         queuedSteps.decrementAndGet()
         commandAtMs = System.currentTimeMillis()
         drainSteps()
@@ -498,6 +502,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                         }
                         if (!coldStep) watchSkip(from, commandAtMs)
                     } else {
+                        val immediatePrev = forceImmediatePrev.getAndSet(false)
                         repeat(-delta) {
                             if (coldStep || !on || queuedSteps.get() > 0) return@repeat
                             commandAtMs = System.currentTimeMillis()
@@ -505,8 +510,8 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                                 withTimeout(STEP_TIMEOUT_MS) {
                                     foreground()
                                     val e = ready()
-                                    if (ensureActiveSession(e)) e.previous() else {
-                                        SongPlayer.playColdStepFromNative(forward = false)
+                                    if (ensureActiveSession(e)) e.previous(immediate = immediatePrev) else {
+                                        SongPlayer.playColdStepFromNative(forward = false, immediate = immediatePrev)
                                         coldStep = true
                                     }
                                 }
@@ -517,7 +522,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                 if (on && !coldStep && lastPauseAt < commandAtMs) {
                     runCatching { engine?.loadSkippedBurstIfIdle() }
                 }
-                if (coldStep || !on) queuedSteps.set(0)
+                if (coldStep || !on) { queuedSteps.set(0); forceImmediatePrev.set(false) }
             } finally {
                 drainingSteps.set(false)
                 if (queuedSteps.get() != 0) drainSteps()
@@ -792,6 +797,7 @@ object NativeAudio : app.myspoti.spotify.AccountAudio, app.myspoti.spotify.sync.
                     SongPlayer.repeatMode.value == LocalRepeat.OFF
             }
             hasPendingSkip = { queuedSteps.get() != 0 }
+            alwaysSkipPrevious = { com.music.spotui.data.preferences.ImmediatePreviousPref.on }
         }
         stage("engine created")
         val observers = SupervisorJob(scope.coroutineContext[Job])

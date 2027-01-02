@@ -325,6 +325,12 @@ fun SettingsScreen(navController: NavController) {
                 checked = headsetSkip,
                 onChecked = { headsetSkip = it; app.myspoti.host.android.PlaybackService.setSkipsOnEpisodes(ctx, it) },
             )
+            OptionRow(
+                label = stringResource(R.string.settings_immediate_previous_title),
+                detail = stringResource(R.string.settings_immediate_previous_detail),
+                checked = com.music.spotui.data.preferences.ImmediatePreviousPref.on,
+                onChecked = { com.music.spotui.data.preferences.ImmediatePreviousPref.set(ctx, it) },
+            )
             var carAutoPlay by remember { mutableStateOf(app.myspoti.host.android.PlaybackService.autoPlayOnCarConnect(ctx)) }
             OptionRow(
                 label = "Auto-play on Android Auto connect",
@@ -607,6 +613,56 @@ fun SettingsScreen(navController: NavController) {
                 checked = com.music.spotui.data.preferences.HideAudiobooksPref.on,
                 onChecked = { com.music.spotui.data.preferences.HideAudiobooksPref.set(ctx, it) },
             )
+            Section(R.string.settings_section_widgets)
+            OptionRow(
+                label = stringResource(R.string.settings_widget_quality_title),
+                detail = stringResource(R.string.settings_widget_quality_detail),
+                checked = com.music.spotui.data.preferences.WidgetPrefs.showQuality,
+                onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowQuality(ctx, it) },
+            )
+            OptionRow(
+                label = stringResource(R.string.settings_widget_lyrics_title),
+                detail = stringResource(R.string.settings_widget_lyrics_detail),
+                checked = com.music.spotui.data.preferences.WidgetPrefs.showLyrics,
+                onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowLyrics(ctx, it) },
+            )
+            OptionRow(
+                label = stringResource(R.string.settings_widget_swap_title),
+                detail = stringResource(R.string.settings_widget_swap_detail),
+                checked = com.music.spotui.data.preferences.WidgetPrefs.swapDashboardSections,
+                onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setSwapDashboardSections(ctx, it) },
+            )
+            OptionRow(
+                label = stringResource(R.string.settings_widget_cover_title),
+                detail = stringResource(R.string.settings_widget_cover_detail),
+                checked = com.music.spotui.data.preferences.WidgetPrefs.showCover,
+                onChecked = { com.music.spotui.data.preferences.WidgetPrefs.setShowCover(ctx, it) },
+            )
+            for ((labelRes, detailRes, cls) in listOf(
+                Triple(R.string.settings_widget_add_mini, R.string.widget_compact_description, com.music.spotui.widget.CompactPlayerWidget::class.java),
+                Triple(R.string.settings_widget_add_bar, R.string.widget_quality_lyrics_description, com.music.spotui.widget.QualityLyricsWidget::class.java),
+                Triple(R.string.settings_widget_add_dashboard, R.string.widget_dashboard_description, com.music.spotui.widget.DashboardWidget::class.java),
+            )) {
+                Column(
+                    Modifier.fillMaxWidth().clickable {
+                        if (!com.music.spotui.widget.MusicWidgetHub.requestPin(ctx, cls)) {
+                            android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_widget_pin_unsupported), android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }.padding(horizontal = 20.dp, vertical = 10.dp),
+                ) {
+                    Text(stringResource(labelRes), color = AppText, fontSize = 16.sp)
+                    Text(stringResource(detailRes), color = AppMuted, fontSize = 12.sp)
+                }
+            }
+            Column(
+                Modifier.fillMaxWidth().clickable {
+                    com.music.spotui.widget.MusicWidgetHub.forceRefresh(ctx)
+                    android.widget.Toast.makeText(ctx, ctx.getString(R.string.settings_widget_refreshed), android.widget.Toast.LENGTH_SHORT).show()
+                }.padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                Text(stringResource(R.string.settings_widget_refresh_title), color = AppText, fontSize = 16.sp)
+                Text(stringResource(R.string.settings_widget_refresh_detail), color = AppMuted, fontSize = 12.sp)
+            }
             // Material You: the wallpaper's accent (Android 12+), in place of the one picked below.
             if (com.music.spotui.data.preferences.DynamicColorPref.available) OptionRow(
                 label = stringResource(R.string.settings_dynamic_color_title),

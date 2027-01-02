@@ -6,7 +6,7 @@
     <string name="welcome_rotate_clips">공식 영상과 함께</string>
     <string name="welcome_rotate_offline">확장 프로그램을 통해 오프라인으로.</string>
     <string name="welcome_login">Spotify로 로그인</string>
-    <string name="welcome_privacy">Spotify 공식 페이지에서 로그인합니다. Revera는 비밀번호를 볼 수 없습니다.</string>
+    <string name="welcome_privacy">Spotify 공식 페이지에서 로그인합니다. IMA는 비밀번호를 볼 수 없습니다.</string>
     <string name="remove_from_liked">좋아요 표시한 노래에서 삭제</string>
     <string name="repeat_on">반복: 켜짐</string>
     <string name="repeat_one">한 번 반복</string>
@@ -73,7 +73,7 @@
     <string name="background_playback_title">백그라운드 재생</string>
     <string name="background_playback_on">배터리 최적화가 꺼져 있습니다. 음악과 Spotify Connect는 화면이 꺼진 상태에서도 계속 작동합니다.</string>
     <string name="background_playback_off">Android가 백그라운드에서 앱을 일시중지하지 않도록 배터리 최적화를 끄세요.</string>
-    <string name="background_playback_samsung">삼성은 화면이 꺼진 상태에서도 Revera를 절전 모드로 전환할 수 있습니다. Never Sleep 앱에 추가하세요: 설정 &gt; 배터리 &gt; 백그라운드 사용 제한.</string>
+    <string name="background_playback_samsung">삼성은 화면이 꺼진 상태에서도 IMA를 절전 모드로 전환할 수 있습니다. Never Sleep 앱에 추가하세요: 설정 &gt; 배터리 &gt; 백그라운드 사용 제한.</string>
     <string name="background_playback_open">앱 설정 열기</string>
     <plurals name="local_files_count">
         <item quantity="other">%d 트랙</item>
@@ -120,21 +120,21 @@
     <string name="download_kept_by_list">아직 다운로드됨: 다운로드한 재생목록에 보관되어 있음</string>
     <string name="download_kept_by_named">여전히 다운로드됨: “%1$s”가 다운로드되어 유지됩니다.</string>
     <string name="support_title">IMA 지원</string>
-    <string name="support_body">Revera는 광고 없이 무료이며 여가 시간에 만들어졌습니다. 즐거우셨다면 작은 기부도 계속 진행하는 데 도움이 됩니다.</string>
+    <string name="support_body">IMA는 광고 없이 무료이며 여가 시간에 만들어졌습니다. 즐거우셨다면 작은 기부도 계속 진행하는 데 도움이 됩니다.</string>
     <string name="support_scan">휴대폰으로 스캔하세요</string>
     <string name="support_action">Ko-fi 지원</string>
     <string name="support_decline">아니요</string>
     <string name="support_row_detail">Ko-fi 또는 GitHub 후원자에 대한 소액 기부는 앱을 계속 유지하는 데 도움이 됩니다.</string>
     <string name="supporter_perks_title">서포터 특전</string>
     <string name="supporter_perks_detail">강조 색상, 앱 아이콘, 감사 인사를 전하는 배지</string>
-    <string name="supporter_perks_locked">Revera를 지원하여 잠금 해제되었습니다. 그것은 당신의 말대로입니다. 아무것도 확인되지 않았습니다.</string>
-    <string name="supporter_i_supported">나는 Revera를 지지했습니다</string>
+    <string name="supporter_perks_locked">IMA를 지원하여 잠금 해제되었습니다. 그것은 당신의 말대로입니다. 아무것도 확인되지 않았습니다.</string>
+    <string name="supporter_i_supported">나는 IMA를 지지했습니다</string>
     <string name="supporter_how">어떻게 지원하셨나요?</string>
     <string name="supporter_once">기부</string>
     <string name="supporter_monthly">매달</string>
     <string name="supporter_badge">서포터</string>
     <string name="supporter_thanks_title">귀하의 지원에 감사드립니다!</string>
-    <string name="supporter_thanks_body">Revera가 여전히 귀하에게 좋은 서비스를 제공하고 있다면 새로운 소액 기부가 계속되는 데 도움이 됩니다.</string>
+    <string name="supporter_thanks_body">IMA가 여전히 귀하에게 좋은 서비스를 제공하고 있다면 새로운 소액 기부가 계속되는 데 도움이 됩니다.</string>
     <string name="support_again">다시 지원</string>
     <string name="supporter_accent">악센트 색상</string>
     <string name="supporter_icon">앱 아이콘</string>
@@ -155,7 +155,7 @@
     <string name="song_radio_name">%1$s 라디오</string>
     <string name="local_files_find_hint">로컬 파일에서 찾기</string>
     <string name="data_saver_title">데이터 세이버</string>
-    <string name="data_saver_summary">모바일 데이터에서 Revera는 데이터를 사용하지 않습니다. 다운로드한 노래와 로컬 파일만 재생됩니다.</string>
+    <string name="data_saver_summary">모바일 데이터에서 IMA는 데이터를 사용하지 않습니다. 다운로드한 노래와 로컬 파일만 재생됩니다.</string>
     <string name="data_saver_blocked">데이터 세이버: 모바일 데이터에서는 다운로드한 노래와 로컬 파일만 재생됩니다.</string>
     <string name="new_releases_followed">내가 팔로우하는 아티스트</string>
     <string name="new_releases_latest">최신 릴리스</string>
@@ -247,7 +247,7 @@
     <string name="setup_intro_ext_title">원하는 경우 확장 프로그램</string>
     <string name="setup_intro_ext_detail">커뮤니티에서 만든 추가 기능: 기타 오디오 소스, 다운로드 등. 잠시 후에 더 자세히 알아보세요.</string>
     <string name="setup_ext_title">확장</string>
-    <string name="setup_ext_subtitle">Revera는 그대로 작동합니다. Spotify를 재생합니다. 확장 기능은 더 많은 기능을 제공하기 위해 커뮤니티에서 만든 선택적 추가 기능입니다.</string>
+    <string name="setup_ext_subtitle">IMA는 그대로 작동합니다. Spotify를 재생합니다. 확장 기능은 더 많은 기능을 제공하기 위해 커뮤니티에서 만든 선택적 추가 기능입니다.</string>
     <string name="setup_ext_audio_title">기타 오디오 소스</string>
     <string name="setup_ext_audio_detail">확장 프로그램은 다른 소스의 노래를 제공하는 품질로 재생할 수 있습니다.</string>
     <string name="setup_ext_download_title">다운로드</string>
@@ -264,7 +264,7 @@
     <string name="setup_ext_more_detail">작성자가 추가한 홈 섹션, 페이지 및 도구입니다.</string>
     <string name="setup_ext_safe_title">당신은 통제력을 유지합니다</string>
     <string name="setup_ext_safe_detail">설치하기 전에 무엇을 할 수 있는지 보여줍니다. 더 많은 것을 요청하며 언제든지 제거할 수 있습니다.</string>
-    <string name="setup_ext_where">GitHub, GitLab 및 Codeberg의 설정, 확장에서 찾아보세요. Revera가 아닌 작성자가 작성했습니다.</string>
+    <string name="setup_ext_where">GitHub, GitLab 및 Codeberg의 설정, 확장에서 찾아보세요. IMA가 아닌 작성자가 작성했습니다.</string>
     <string name="setup_ext_browse">확장 프로그램 보기</string>
     <string name="local_folders_button">폴더</string>
     <string name="local_folders_title">폴더</string>
@@ -302,7 +302,7 @@
     <string name="quality_download_hires">FLAC 고해상도</string>
     <string name="quality_download_hires_detail">24비트가 존재할 경우 파일이 약 3배 더 커집니다.</string>
     <string name="setup_quality_title">음질</string>
-    <string name="setup_quality_subtitle">Revera가 음악을 재생하고 저장하는 방법을 선택하세요. 나중에 설정에서 변경할 수 있습니다.</string>
+    <string name="setup_quality_subtitle">IMA가 음악을 재생하고 저장하는 방법을 선택하세요. 나중에 설정에서 변경할 수 있습니다.</string>
     <string name="setup_look_title">당신의 모습을 선택하세요</string>
     <string name="setup_look_subtitle">미리보기를 시청한 후 마음에 드는 것을 선택하세요.</string>
     <string name="look_classic">클래식</string>
@@ -332,7 +332,7 @@
     <string name="quality_now_unknown">아직 알려지지 않음: 노래 시작</string>
     <string name="update_downloading">다운로드 중…%1$d%%</string>
     <string name="update_installing">설치 중…</string>
-    <string name="update_needs_permission">업데이트하려면 Revera가 앱을 설치하도록 허용한 후 여기로 돌아오세요.</string>
+    <string name="update_needs_permission">업데이트하려면 IMA가 앱을 설치하도록 허용한 후 여기로 돌아오세요.</string>
     <string name="update_allow">허용하다</string>
     <string name="update_failed">업데이트 실패:%1$s</string>
     <string name="update_retry">다시 시도</string>
@@ -499,7 +499,7 @@
     <string name="playlist_invite_join">가입하다</string>
     <string name="playlist_invite_joined">이제 귀하는 공동작업자가 되었습니다.</string>
     <string name="settings_keep_playing_title">앱 종료 후 계속 플레이</string>
-    <string name="settings_keep_playing_detail">꺼져 있으면 최근 앱에서 Revera를 닫으면 음악이 중지됩니다.</string>
+    <string name="settings_keep_playing_detail">꺼져 있으면 최근 앱에서 IMA를 닫으면 음악이 중지됩니다.</string>
     <string name="recommended_songs_from_name">이 재생목록 이름을 기준으로 합니다.</string>
     <string name="recommended_songs_from_songs">이 재생목록의 내용을 기반으로 합니다.</string>
     <string name="recommended_songs_refresh">새로 고치다</string>
@@ -716,8 +716,8 @@
     <string name="spatial_detail">중간/측면 처리: 측면에 있는 것은 밖으로 나오고, 가운데에 있는 것은 그대로 남습니다. 확장 프로그램, 다운로드 및 로컬 파일의 노래만: Spotify 의 자체 스트림은 처리되지 않습니다. 모노 노래와 모든 것이 꺼진 상태에서는 그대로 전달됩니다.</string>
     <string name="spatial_width">너비</string>
     <string name="playlist_reorder_hint">노래를 이동하려면 핸들로 노래를 드래그하세요.</string>
-    <string name="lan_sonos_consent">%1$s에 로그인하기 위해 Spotify는 데스크톱 앱에서 사용하는 권한을 한 번 요청합니다. 허용하거나이 페이지를 닫으세요. Revera는 페이지가 끝나는 주소만 읽습니다.</string>
-    <string name="lan_sonos_refused">%1$s 에는 Spotify 로그인이 필요합니다. Revera는 얻을 수 없습니다. Spotify 앱으로 한 번 열고 다시 시도해 보세요.</string>
+    <string name="lan_sonos_consent">%1$s에 로그인하기 위해 Spotify는 데스크톱 앱에서 사용하는 권한을 한 번 요청합니다. 허용하거나이 페이지를 닫으세요. IMA는 페이지가 끝나는 주소만 읽습니다.</string>
+    <string name="lan_sonos_refused">%1$s 에는 Spotify 로그인이 필요합니다. IMA는 얻을 수 없습니다. Spotify 앱으로 한 번 열고 다시 시도해 보세요.</string>
     <string name="lan_sonos_group">%1$s는 다른 스피커와 그룹화되어 있습니다. 그룹의 기본 스피커를 선택하거나 Sonos 앱에서 그룹을 해제하세요.</string>
     <string name="voice_search">음성으로 검색</string>
     <string name="voice_search_unavailable">음성 검색을 사용하려면 Google 앱이 설치되어 있어야 합니다.</string>
@@ -785,8 +785,8 @@
     <string name="settings_download_lyrics_title">노래와 함께 가사 다운로드</string>
     <string name="settings_download_lyrics_detail">다운로드한 노래는 연결 없이도 가사가 그대로 표시됩니다.</string>
     <string name="settings_download_public_title">다운로드를 보이는 파일로 저장</string>
-    <string name="settings_download_public_detail">새 노래는 Download/ Revera에 일반 형식으로 저장되며 파일 관리자에 표시되고 다른 앱에서 재생할 수 있습니다. 이미 다운로드한 노래는 그대로 유지됩니다.</string>
-    <string name="settings_download_public_needs_access">’모든 파일 액세스’가 아직 허용되지 않았습니다. Android 설정을 열어 이를 허용한 다음 다운로드/ Revera로 이동하세요.</string>
+    <string name="settings_download_public_detail">새 노래는 Download/IMA에 일반 형식으로 저장되며 파일 관리자에 표시되고 다른 앱에서 재생할 수 있습니다. 이미 다운로드한 노래는 그대로 유지됩니다.</string>
+    <string name="settings_download_public_needs_access">’모든 파일 액세스’가 아직 허용되지 않았습니다. Android 설정을 열어 이를 허용한 다음 다운로드/IMA로 이동하세요.</string>
     <string name="settings_section_storage">저장</string>
     <string name="settings_storage_media_cache">미디어 캐시</string>
     <string name="settings_storage_media_cache_detail">캔버스 비디오는이 휴대폰에 보관되어 다시 다운로드되지 않습니다.</string>
@@ -812,7 +812,7 @@
     <string name="settings_automix_diagnostics_privacy">화면 기록은 60개의 이벤트로 제한됩니다. 복사된 보고서에는 안전한 이벤트 레이블만 포함되며 트랙 이름, 주소 및 식별자는 생략됩니다.</string>
     <string name="settings_automix_diagnostics_cue">%1$s:%2$s, 발신%3$d –%4$d ms; 수신%5$d –%6$d ms</string>
     <string name="settings_automix_intro_title">AutoMix 작동 방식</string>
-    <string name="settings_automix_intro_text">AutoMix는 Revera가이 휴대폰의 확장 프로그램, 다운로드 및 파일에서 자체적으로 재생하는 노래를 믹싱합니다. Spotify 노래는 Spotify 의 웹 플레이어에서 재생되는데, 앱에는 그 소리가 전혀 없습니다. 단지 희미해질 뿐입니다.\n\n각 노래는 한 번 분석됩니다(비트, 마디, 키). 스트림은 Wi-Fi 또는 허용하는 경우 모바일 데이터에서 분석됩니다. 시간에 따라 분석되지 않은 노래는 페이드와 함께 변경됩니다.</string>
+    <string name="settings_automix_intro_text">AutoMix는 IMA가이 휴대폰의 확장 프로그램, 다운로드 및 파일에서 자체적으로 재생하는 노래를 믹싱합니다. Spotify 노래는 Spotify 의 웹 플레이어에서 재생되는데, 앱에는 그 소리가 전혀 없습니다. 단지 희미해질 뿐입니다.\n\n각 노래는 한 번 분석됩니다(비트, 마디, 키). 스트림은 Wi-Fi 또는 허용하는 경우 모바일 데이터에서 분석됩니다. 시간에 따라 분석되지 않은 노래는 페이드와 함께 변경됩니다.</string>
     <string name="settings_automix_intro_ok">알았어요</string>
     <string name="automix_reason_spotify">이제 믹스 없음: Spotify 노래는 Spotify 의 웹 플레이어에서 재생되고 페이드만 됩니다.</string>
     <string name="automix_reason_cast">이제 믹스 없음: Cast 기기의 노래가 믹스 없이 변경됩니다.</string>
@@ -824,7 +824,7 @@
     <string name="notify_releases_channel">새로운 릴리스</string>
     <string name="notify_release_title">%1$s 의 새로운 기능</string>
     <string name="settings_release_notify">신규 출시 알림</string>
-    <string name="settings_release_notify_detail">팔로우하는 아티스트가 무언가를 발표할 때 알림이 표시되며 Revera가 실행되는 동안 몇 시간마다 확인됩니다.</string>
+    <string name="settings_release_notify_detail">팔로우하는 아티스트가 무언가를 발표할 때 알림이 표시되며 IMA가 실행되는 동안 몇 시간마다 확인됩니다.</string>
     <string name="quality_streaming_very_high">매우 높음</string>
     <string name="quality_streaming_very_high_detail">256kbit/s, 프리미엄 계정만 해당</string>
     <string name="login_help_button">돕다</string>
