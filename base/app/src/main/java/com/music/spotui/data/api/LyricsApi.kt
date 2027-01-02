@@ -74,6 +74,7 @@ object LyricsApi {
         }
     )
     private val inFlight = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Lyrics?>>()
+    private val resetGen = java.util.concurrent.atomic.AtomicLong()
     private val health = LyricsHealth()
     // Set while one provider is asked by hand ([fetchFrom]): it is asked even when set aside.
     private val bypass = ThreadLocal<Boolean>()
@@ -154,10 +155,10 @@ object LyricsApi {
         scope.launch { runCatching { fetch(track) }; after.remove(track.key)?.let { prefetch(it) } }
     }
 
-    fun forget(track: Track) { cache.remove(track.key); health.forgetTrack(track.key); scope.launch { LyricsDisk.drop(track.key) } }
+    fun forget(track: Track) { resetGen.incrementAndGet(); inFlight.remove(track.key); cache.remove(track.key); health.forgetTrack(track.key); scope.launch { LyricsDisk.drop(track.key) } }
 
     /** A setting changed what is looked for: every song is read again when next shown. */
-    fun forgetAll() { cache.clear(); health.forgetAll(); scope.launch { LyricsDisk.clear() } }
+    fun forgetAll() { resetGen.incrementAndGet(); inFlight.clear(); cache.clear(); health.forgetAll(); scope.launch { LyricsDisk.clear() } }
 
     /** Bumped when the lyrics extensions changed and the cache was dropped: an open lyrics view reads its song again. */
     val sourcesTick = kotlinx.coroutines.flow.MutableStateFlow(0L)
@@ -169,7 +170,7 @@ object LyricsApi {
      */
     fun sourcesChanged(keepFound: Boolean) {
         if (keepFound) synchronized(cache) { cache.values.removeAll { it is Miss || it is Partial } }
-        else { cache.clear(); LyricsDisk.clear() }
+        else { resetGen.incrementAndGet(); inFlight.clear(); cache.clear(); LyricsDisk.clear() }
         health.forgetAll()
         sourcesTick.value++
     }
@@ -322,13 +323,21 @@ object LyricsApi {
             val updated = LyricsRomanize.apply(lyrics, found)
             if (updated === lyrics) return@launch
             // Another source picked or the song forgotten meanwhile: these were for lyrics no longer shown.
-            if (!cache.replace(track.key, lyrics, updated)) return@launch
+            val old = cache[track.key] ?: return@launch
+            val replacement: Any = when {
+                old == lyrics -> updated
+                old is Partial && old.lyrics == lyrics -> Partial(updated)
+                else -> return@launch
+            }
+            if (!cache.replace(track.key, old, replacement)) return@launch
             LyricsDisk.write(track.key, updated)
             romanized.value = Romanized(track.key, lyrics, updated)
         }
     }
 
-    private suspend fun resolve(track: Track): Lyrics? = try { coroutineScope {
+    private suspend fun resolve(track: Track): Lyrics? {
+        val gen = resetGen.get()
+        return try { coroutineScope {
         // Extensions that provide lyrics are asked at the same time as the app's own sources
         // (each within its time limit); the better answer is kept (LyricsMerge), Spotify's own
         // complete lyrics first at the same level. Only when those have backing vocals too are
@@ -355,21 +364,24 @@ object LyricsApi {
         if (result == null && !extraSources && !extraSourcesOff && geniusOn)
             result = asking("genius", track) { fromGenius(cleanTitle(track.title), track.artist.substringBefore(",").trim()) }
         val pending = answer?.isFailure == true
-        cache[track.key] = when {
-            result == null -> Miss()
-            pending -> Partial(result)
-            else -> result
-        }
-        result?.let {
-            // A slow extension must not prevent usable complete lines from surviving a restart.
-            LyricsDisk.write(track.key, it)
-            keepIfDownloaded(track, it)
+        if (resetGen.get() == gen) {
+            cache[track.key] = when {
+                result == null -> Miss()
+                pending -> Partial(result)
+                else -> result
+            }
+            result?.let {
+                // A slow extension must not prevent usable complete lines from surviving a restart.
+                LyricsDisk.write(track.key, it)
+                keepIfDownloaded(track, it)
+            }
         }
         Log.d("LyricsApi", "${track.title}: ${result?.let { "${it.lines.size} lines from ${it.provider}, synced=${it.synced}, words=${it.wordSynced}" } ?: "none"}" +
             if (pending) " (the extensions did not answer in time)" else "")
         result
     } } finally {
         earlyByKey.remove(track.key)
+    }
     }
 
     /**
@@ -582,11 +594,19 @@ object LyricsApi {
         val netease = async { within(WORD_WAIT_MS) { asking("netease", track) { fromNetEaseWords(title, artist, durationMs) } } }
         val words = (better.await()?.takeIf { it.wordSynced } ?: plus.await()?.takeIf { it.wordSynced } ?: red.await()?.takeIf { it.wordSynced }
             ?: netease.await()?.takeIf { it.wordSynced } ?: kugou.await())?.takeIf { it.wordSynced }
-        when {
-            words != null -> alignTo(words, sp)?.copy(colors = sp?.colors)?.let { withBacks(it, better, plus, red) } ?: sp
-            sp != null -> sp
-            else -> lineFallbacks(track)
+        netease.cancel()
+        kugou.cancel()
+        val chosen = when {
+            words != null -> {
+                val aligned = alignTo(words, sp)?.copy(colors = sp?.colors)
+                if (aligned != null) withBacks(aligned, better, plus, red)
+                else { better.cancel(); plus.cancel(); red.cancel(); sp }
+            }
+            sp != null -> { better.cancel(); plus.cancel(); red.cancel(); sp }
+            else -> { better.cancel(); plus.cancel(); red.cancel(); lineFallbacks(track) }
         }
+        better.cancel(); plus.cancel(); red.cancel()
+        chosen
     }
 
     /**
@@ -640,19 +660,27 @@ object LyricsApi {
             val artist = track.artist.substringBefore(",").trim()
             val durationSec = (track.durationMs / 1000).toInt()
             val netease = if (extraSources) async { asking("netease", track) { fromNetEase(title, artist, durationSec) } } else null
-            val genius = if (extraSources && geniusOn) async { asking("genius", track) { fromGenius(title, artist) } } else null
-            val lrclib = asking("lrclib", track) {
-                val exact = async { lrclibGet(title, artist, track.album, durationSec) }
-                val fuzzy = async { lrclibSearch("$LRCLIB/search?track_name=${enc(title)}&artist_name=${enc(artist)}", title, artist, durationSec) }
-                exact.await() ?: fuzzy.await()
-                    ?: lrclibSearch("$LRCLIB/search?track_name=${enc(title)}", title, artist, durationSec)
-            }
-            val ne = netease?.await()
-            // Synced beats plain; NetEase's translation and romanization follow the lines of LRCLIB when it wins.
-            when {
-                lrclib != null && lrclib.synced -> LyricsExtras.carry(lrclib, ne)
-                ne != null && ne.synced -> ne
-                else -> asking("kugou", track) { fromKugou(title, artist, track.durationMs) } ?: lrclib ?: ne ?: genius?.await()
+            val genius = if (extraSources && geniusOn) scope.async { asking("genius", track) { fromGenius(title, artist) } } else null
+            try {
+                val lrclib = asking("lrclib", track) {
+                    val exact = async { lrclibGet(title, artist, track.album, durationSec) }
+                    val fuzzy = scope.async { lrclibSearch("$LRCLIB/search?track_name=${enc(title)}&artist_name=${enc(artist)}", title, artist, durationSec) }
+                    try {
+                        exact.await() ?: fuzzy.await()
+                            ?: lrclibSearch("$LRCLIB/search?track_name=${enc(title)}", title, artist, durationSec)
+                    } finally {
+                        fuzzy.cancel()
+                    }
+                }
+                val ne = netease?.await()
+                // Synced beats plain; NetEase's translation and romanization follow the lines of LRCLIB when it wins.
+                when {
+                    lrclib != null && lrclib.synced -> LyricsExtras.carry(lrclib, ne)
+                    ne != null && ne.synced -> ne
+                    else -> asking("kugou", track) { fromKugou(title, artist, track.durationMs) } ?: lrclib ?: ne ?: genius?.await()
+                }
+            } finally {
+                genius?.cancel()
             }
     }
 

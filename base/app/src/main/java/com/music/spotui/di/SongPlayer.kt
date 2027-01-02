@@ -374,27 +374,47 @@ object SongPlayer {
         if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return
         if (app.myspoti.host.android.PhoneCall.busy) return
         if (isPlaying() || isBuffering || routing) return
+        if (Graph.app.getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true) {
+            AppLog.d("android auto connected: another app is playing audio, skipping autoplay")
+            return
+        }
         if (!acceptsSessionUpdates() && !YtmRuntime.chosen) return
         prewarm()
+        val startedAt = SystemClock.elapsedRealtime()
+        fun localOrExtReady(): Boolean {
+            if (YtmRuntime.chosen) return false
+            val id = trackIdOf(_nowPlaying.value.uri)
+            if (id.isBlank()) return false
+            if (com.music.spotui.data.offline.OfflineStore.isDownloaded(id)) return true
+            return com.music.spotui.extensions.Extensions.hasAudioSource() &&
+                com.music.spotui.extensions.ExtensionAudio.hasFreshAnswer(id)
+        }
         carAutoPlayJob?.cancel()
         carAutoPlayJob = scope.launch {
-            if (!YtmRuntime.chosen && !MyspotiRuntime.spotify.ready.value) {
-                kotlinx.coroutines.withTimeoutOrNull(12_000L) { MyspotiRuntime.spotify.ready.first { it } }
+            if (!YtmRuntime.chosen && !MyspotiRuntime.spotify.ready.value && !localOrExtReady()) {
+                kotlinx.coroutines.withTimeoutOrNull(12_000L) {
+                    while (!MyspotiRuntime.spotify.ready.value && !localOrExtReady()) kotlinx.coroutines.delay(50)
+                }
             }
-            if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
-            if (NativeAudio.on && _activeDevice.value == null && !YtmRuntime.chosen) {
+            if (userActedAt > startedAt || app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
+            if (!localOrExtReady() && NativeAudio.on && _activeDevice.value == null && !YtmRuntime.chosen) {
                 runCatching { kotlinx.coroutines.withTimeoutOrNull(6_000L) { NativeAudio.ready() } }
             }
             if (!PlaybackService.autoPlayOnCarConnect(Graph.app)) return@launch
-            if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
+            if (userActedAt > startedAt || app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@launch
             PlaybackService.ensureStarted(Graph.app)
             kotlinx.coroutines.withTimeoutOrNull(1_500L) {
                 while (!PlaybackService.isForeground) kotlinx.coroutines.delay(40)
             }
             if (!PlaybackService.isCarSessionActive) return@launch
             main.post {
+                if (userActedAt > startedAt) return@post
                 if (!PlaybackService.isCarSessionActive || !PlaybackService.autoPlayOnCarConnect(Graph.app)) return@post
                 if (app.myspoti.host.android.PhoneCall.busy || isPlaying() || isBuffering || routing) return@post
+                if (Graph.app.getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true) {
+                    AppLog.d("android auto connected: another app started playing, cancelling autoplay")
+                    return@post
+                }
                 carAutoPlayStartedAt = SystemClock.elapsedRealtime()
                 play(by = "android auto connect")
             }
@@ -839,7 +859,7 @@ object SongPlayer {
         val key = "$uri|$playing|$liked|$source|$contextUri"
         if (uri.isBlank() || key == savedLast) return
         savedLast = key
-        savedSource = source; savedAtMs = System.currentTimeMillis(); restoredLocal = false
+        savedSource = source; savedAtMs = System.currentTimeMillis(); restoredLocal = false; restoredQueuePending = false
         val p = lastTrackPrefs()
         // No queue known yet for this song: the one saved with it stays (a pause, a like), another song's goes.
         val kept = if (queue.isNullOrEmpty() && p.getString("uri", "") == uri) p.getString("queue", "").orEmpty() else null
@@ -1631,7 +1651,7 @@ object SongPlayer {
         // session's queue is still the one on screen with Spotify reporting an empty one:
         // the queue shown stays rather than being wiped (reported: the queue disappeared).
         val q = apiQueue
-        if (q == null || (restoredQueuePending && q.current == null && q.queued.isEmpty() && q.nextUp.isEmpty())) return@post
+        if (q == null || keepsRestoredQueue(q)) return@post
         _queue.value = EngineQueue()
         applyQueue(q)
     }
@@ -1643,13 +1663,16 @@ object SongPlayer {
      */
     @Volatile private var restoredQueuePending = false
 
+    private fun keepsRestoredQueue(q: app.myspoti.api.Queue): Boolean =
+        restoredQueuePending && (restoredLocal || (q.queued.isEmpty() && q.nextUp.isEmpty()))
+
     private fun applyQueue(q: app.myspoti.api.Queue?) {
         apiQueue = q
         if (MixedPlaylistQueue.active) {
             MixedPlaylistQueue.toEngineQueue()?.let { _queue.value = it }
             return
         }
-        if (restoredQueuePending && q != null && q.current == null && q.queued.isEmpty() && q.nextUp.isEmpty()) return
+        if (q != null && keepsRestoredQueue(q)) return
         // While a downloaded or local file plays, the queue shown is the local player's.
         if (q == null || LocalPlayer.active.value) return
         // A move is under way: its steps are not shown, the order dropped stays (see [queueMove]).

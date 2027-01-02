@@ -818,11 +818,14 @@ class PlaybackService : MediaBrowserServiceCompat() {
             lastCarConnectSeenAt = now
             if (autoPlayOnCarConnect(this)) {
                 carAutoPlayBlockUntil = 0L
-                if (freshConnect && now - lastCarAutoPlayAt >= 4_000L && !PhoneCall.busy && current?.playing != true && current?.buffering != true) {
+                val otherAudioPlaying = getSystemService(android.media.AudioManager::class.java)?.isMusicActive == true
+                if (freshConnect && now - lastCarAutoPlayAt >= 4_000L && !PhoneCall.busy && !otherAudioPlaying && current?.playing != true && current?.buffering != true) {
                     lastCarAutoPlayAt = now
                     AppLog.d("android auto connected: triggering immediate autoplay")
                     if (controls != null) command("car auto-play") { onCarConnected() }
                     else pendingCarAutoPlay = true
+                } else if (otherAudioPlaying && current?.playing != true) {
+                    AppLog.d("android auto connected: another app is playing audio, skipping autoplay")
                 }
             } else if (freshConnect && current?.playing != true && current?.buffering != true) {
                 carAutoPlayBlockUntil = now + 6_000L

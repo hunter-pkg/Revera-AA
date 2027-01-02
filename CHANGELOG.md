@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0-beta.5
+
+* Fixed Android Auto cold autoplay wiping a restored playlist or radio queue down to a single track
+* Made Android Auto autoplay start immediately when audio extensions or downloads are ready instead of waiting for Spotify engine registration
+* Prevented Android Auto autoplay from hijacking playback when another audio app is already playing, or overriding a manual pause
+* Fixed cold resume of a downloaded track dropping streamed songs after it when online
+* Sped up synced lyrics loading by cancelling unused slower backup lookups once a match wins, fixed romanization caching on partial results, and prevented stale lookups from overwriting cleared caches
+* Capped Immersive player title and artist marquee scrolling to save battery when idle, fixed cancelled swipes leaving stale covers, and reduced Classic player recompositions during color transitions
+
 ## 0.34.0-beta.4
 
 * Fixed playback resuming on its own if paused while a stalled stream reconnected

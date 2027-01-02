@@ -847,7 +847,7 @@ fun PlayerScreen(navController: NavController) {
             title = songTitle,
             artist = songSinger,
             album = playerViewModel.currentSongAlbum.value,
-            accentColor = dominentColor,
+            accentColor = if (showLyrics) dominentColor else coverColor,
             onClose = { showLyrics = false },
         )
         // Full-screen clip: the video over everything, turned sideways, with its own controls.
