@@ -1591,7 +1591,7 @@ object Extensions {
         if (com.music.spotui.data.DataSaver.active) throw ExtensionException("the data saver is on")
         val c = uri.toURL().openConnection() as HttpURLConnection
         c.connectTimeout = 15_000; c.readTimeout = 20_000; c.useCaches = false
-        c.setRequestProperty("User-Agent", "Revera-Extensions/1")
+        c.setRequestProperty("User-Agent", "IMA-Extensions/1")
         c.setRequestProperty("Cache-Control", "no-cache"); c.setRequestProperty("Pragma", "no-cache")
         try {
             if (c.responseCode !in 200..299) throw ExtensionException("the server answered ${c.responseCode}")

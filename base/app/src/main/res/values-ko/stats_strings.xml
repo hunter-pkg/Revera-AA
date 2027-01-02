@@ -8,7 +8,7 @@
     <string name="stats_artists_ranked">당신이 듣는%1$d 아티스트</string>
     <string name="stats_empty">Spotify 에는 아직이 기간 동안 최고의 아티스트나 트랙이 없습니다. 계속 듣고 다시 확인하세요.</string>
     <string name="stats_failed">Spotify가 통계를 보내지 않았습니다.</string>
-    <string name="stats_spotify_note">모든 기기에서 이 계정으로 재생한 항목을 Spotify가 순위로 집계합니다. Spotify는 재생 횟수나 청취 시간을 공유하지 않습니다. 아래 청취 시간은 이 휴대전화에서 Revera가 집계한 값입니다.</string>
+    <string name="stats_spotify_note">모든 기기에서 이 계정으로 재생한 항목을 Spotify가 순위로 집계합니다. Spotify는 재생 횟수나 청취 시간을 공유하지 않습니다. 아래 청취 시간은 이 휴대전화에서 IMA가 집계한 값입니다.</string>
     <string name="stats_weekly_minutes">주당 시간(분)</string>
     <string name="stats_this_week">이번 주:%1$d 분</string>
     <string name="stats_listening_stats">청취 통계</string>

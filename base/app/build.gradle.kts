@@ -31,7 +31,7 @@ val ABI_NAMES = mapOf("arm64-v8a" to "ARMv8", "armeabi-v7a" to "ARMv7")
  * instead of trying an APK it cannot install over itself.
  */
 val APK_NAME = "IMA"
-val projectUrl = "https://github.com/hunter-pkg/Revera-AA"
+val projectUrl = "https://github.com/hunter-pkg/ima-music"
 
 android {
     testOptions {
@@ -60,9 +60,9 @@ android {
     val publicBeta = findProperty("appVersionName") != null && version.contains("-beta")
     defaultConfig {
         applicationId = when {
-            automixLab -> "app.revera.automixlab"
-            publicBeta -> "music.ima.beta"
-            else -> "app.revera.aa"
+            automixLab -> "ima.music.automixlab"
+            publicBeta -> "ima.music.beta"
+            else -> "ima.music"
         }
         manifestPlaceholders["appLabel"] = when {
             automixLab -> "IMA Mix Lab"
@@ -76,7 +76,7 @@ android {
         // CI release builds pass the tag's version (-PappVersionName / -PappVersionCode).
         versionCode = rootProject.extra["reveraVersionCode"] as Int
         versionName = version
-        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "hunter-pkg/Revera-AA"
+        val updateRepo = (findProperty("updateRepo") as String?)?.takeIf { it.isNotBlank() } ?: "hunter-pkg/ima-music"
         buildConfigField("String", "UPDATE_BASE_URL", "\"https://api.github.com/repos/$updateRepo\"")
         buildConfigField("String", "PROJECT_URL", "\"$projectUrl\"")
         buildConfigField("String", "APK_NAME", "\"$APK_NAME\"")

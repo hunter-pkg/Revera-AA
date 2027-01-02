@@ -171,8 +171,8 @@ jobs:
 
       - name: Verify release APKs
         run: |
-          EXPECTED_PKG="app.revera.aa"
-          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then EXPECTED_PKG="music.ima.beta"; fi
+          EXPECTED_PKG="ima.music"
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then EXPECTED_PKG="ima.music.beta"; fi
           for apk in app/build/release-apks/*.apk; do
             "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
             "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep "package: name='$EXPECTED_PKG'"

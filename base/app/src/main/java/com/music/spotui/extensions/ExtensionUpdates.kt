@@ -85,7 +85,7 @@ object ExtensionUpdates {
             val sameOrigin = currentUrl.scheme == initial.scheme && currentUrl.host == initial.host && currentUrl.port == initial.port
             val rb = Request.Builder()
                 .url(currentUrl)
-                .header("User-Agent", "Revera-Extensions/1")
+                .header("User-Agent", "IMA-Extensions/1")
                 .header("Cache-Control", "no-cache")
                 .header("Pragma", "no-cache")
             accept?.let { rb.header("Accept", it) }

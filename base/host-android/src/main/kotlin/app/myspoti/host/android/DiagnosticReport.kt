@@ -38,7 +38,7 @@ object DiagnosticReport {
     fun recent(context: Context): String = logcat(context).joinToString("\n")
 
     private fun logcat(context: Context): List<String> = runCatching {
-        val file = File.createTempFile("revera-logcat-", ".txt", context.cacheDir)
+        val file = File.createTempFile("ima-logcat-", ".txt", context.cacheDir)
         try {
             val process = ProcessBuilder("logcat", "-d", "-v", "threadtime", "--pid=${android.os.Process.myPid()}")
                 .redirectErrorStream(true).redirectOutput(file).start()

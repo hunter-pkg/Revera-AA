@@ -1544,7 +1544,7 @@ private fun AppPage(navController: NavController, back: () -> Unit) {
                                 ghCtx.startActivity(
                                     android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://github.com/hunter-pkg/Revera-AA"),
+                                        android.net.Uri.parse(app.myspoti.engine.BuildConfig.PROJECT_URL),
                                     ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             }

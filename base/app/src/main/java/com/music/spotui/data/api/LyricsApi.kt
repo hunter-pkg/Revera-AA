@@ -38,7 +38,7 @@ import java.util.concurrent.TimeUnit
  */
 object LyricsApi {
     private const val LRCLIB = "https://lrclib.net/api"
-    private const val UA = "Revera (https://github.com/caruno-git/Revera)"
+    private const val UA = "IMA (https://github.com/hunter-pkg/ima-music)"
 
     /** What the resolver needs to know about a track. */
     data class Track(

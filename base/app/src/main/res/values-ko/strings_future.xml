@@ -34,5 +34,5 @@
     <string name="pass_need_sign_in">먼저이 휴대전화에 로그인한 후 코드를 다시 스캔하세요.</string>
     <string name="settings_genius_detail">노래의 의미와 대사의 주석, 다른 소스에 없는 경우 Genius 가사. 꺼짐: Genius에 대해 아무것도 요청하지 않습니다.</string>
     <string name="welcome_start">시작하기</string>
-    <string name="setup_account_spotify_next">다음 화면에서 Spotify 공식 페이지로 이동해 로그인합니다. Revera는 비밀번호를 볼 수 없습니다.</string>
+    <string name="setup_account_spotify_next">다음 화면에서 Spotify 공식 페이지로 이동해 로그인합니다. IMA는 비밀번호를 볼 수 없습니다.</string>
 </resources>

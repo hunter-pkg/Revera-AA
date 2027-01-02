@@ -165,7 +165,7 @@ object LyricsEmbedder {
             pos += 4 + size
         }
         // Existing comments, minus LYRICS; the vendor string is kept as read.
-        var vendor = "Revera".toByteArray(Charsets.UTF_8)
+        var vendor = "IMA".toByteArray(Charsets.UTF_8)
         val kept = ArrayList<Pair<String, String>>()
         val newTags = metadata?.entries.orEmpty()
         val replaceLyrics = lrc.isNotBlank()

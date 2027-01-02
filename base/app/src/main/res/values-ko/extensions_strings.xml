@@ -7,7 +7,7 @@
     <string name="extensions_none">확장 프로그램이 설치되지 않았습니다.</string>
     <string name="extensions_installed">설치됨</string>
     <string name="extensions_repository_add">저장소 추가</string>
-    <string name="extensions_repository_warning">Revera는 귀하가 추가한 저장소를 검토하지 않습니다. 저장소에서 설치하는 것에 따른 위험은 귀하가 부담합니다.</string>
+    <string name="extensions_repository_warning">IMA는 귀하가 추가한 저장소를 검토하지 않습니다. 저장소에서 설치하는 것에 따른 위험은 귀하가 부담합니다.</string>
     <string name="extensions_repository_remove">삭제</string>
     <string name="extensions_repository_refresh">새로 고치다</string>
     <string name="extensions_install">설치하다</string>
@@ -111,11 +111,11 @@
     <string name="action_network_any">아무 웹사이트나 이용하세요</string>
     <string name="action_webview_page">자체 웹페이지</string>
     <string name="action_storage">자체 데이터 유지</string>
-    <string name="action_unknown">이 Revera에 알려지지 않음</string>
+    <string name="action_unknown">이 IMA에 알려지지 않음</string>
     <string name="action_critical">비판적인</string>
     <string name="action_no_why">(이유는 제시되지 않음)</string>
     <string name="actions_title">기능</string>
-    <string name="actions_critical_warning">중요한 조치를 취하면 계정이 변경되고, 노래의 출처가 바뀌거나 무료 웹페이지가 표시될 수 있습니다. 작성자를 신뢰하는 경우에만 허용하십시오. Revera는 항목이 제거되기 전에 계속 묻습니다.</string>
+    <string name="actions_critical_warning">중요한 조치를 취하면 계정이 변경되고, 노래의 출처가 바뀌거나 무료 웹페이지가 표시될 수 있습니다. 작성자를 신뢰하는 경우에만 허용하십시오. IMA는 항목이 제거되기 전에 계속 묻습니다.</string>
     <string name="area_playback">재생</string>
     <string name="area_lyrics">가사 및 노래 정보</string>
     <string name="area_audio">오디오 및 다운로드</string>
@@ -161,7 +161,7 @@
     <string name="extension_rate_down">나쁘게 평가해</string>
     <string name="extension_rated">감사합니다: 여러분의 투표는 GitHub에서 진행됩니다</string>
     <string name="extension_signin_title">GitHub에 로그인</string>
-    <string name="extension_signin_body">%1$s를 열고이 코드를 입력하세요. Revera는 귀하의 비밀번호를 절대 보지 못합니다.</string>
+    <string name="extension_signin_body">%1$s를 열고이 코드를 입력하세요. IMA는 귀하의 비밀번호를 절대 보지 못합니다.</string>
     <string name="extension_signin_open">GitHub 열기</string>
     <string name="extension_report">보고서</string>
     <string name="extension_detail_github">GitHub</string>
@@ -171,8 +171,8 @@
     <string name="extension_check_applied">업데이트됨: 새로운 것을 요구하지 않습니다.</string>
     <string name="extension_check_needs_ok">업데이트하려면 확인이 필요합니다.</string>
     <string name="extension_check_declined">이 버전을 유지했습니다.</string>
-    <string name="extension_check_incompatible">새 버전에는 최신 Revera가 필요합니다.</string>
-    <string name="extension_check_blocked">새 버전이 Revera에 의해 차단되었습니다.</string>
+    <string name="extension_check_incompatible">새 버전에는 최신 IMA가 필요합니다.</string>
+    <string name="extension_check_blocked">새 버전이 IMA에 의해 차단되었습니다.</string>
     <string name="extension_check_failed">확인할 수 없음: 로그를 확인하세요.</string>
     <string name="extension_source_gone">소스가 사라졌습니다. 저장소가 더 이상 존재하지 않습니다. 휴대폰에 있는 사본에서 계속 실행됩니다.</string>
     <string name="extension_revert">%1$s로 되돌리기</string>
@@ -199,7 +199,7 @@
     <string name="extension_confirm_always">항상%1$s 허용</string>
     <string name="ext_auth_title">%1$s: 로그인</string>
     <string name="ext_auth_close">닫기</string>
-    <string name="ext_auth_notice">자체 페이지: 입력한 내용과 쿠키는 Revera에 유지됩니다. 확장 프로그램은 페이지가 끝나는 주소만 가져옵니다.</string>
+    <string name="ext_auth_notice">자체 페이지: 입력한 내용과 쿠키는 IMA에 유지됩니다. 확장 프로그램은 페이지가 끝나는 주소만 가져옵니다.</string>
     <string name="ext_grants_title">항상 허용됨</string>
     <string name="ext_grants_note">Spotify는 사용자에게 묻지 않고이 확장 프로그램을 변경합니다. 다시 요청하려면 하나를 취소하세요.</string>
     <string name="ext_grant_revoke">취소</string>

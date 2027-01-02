@@ -10,7 +10,7 @@ part), a link to the release page and a direct link to the APK. No third-party p
 """
 import json, os, re, sys, urllib.parse, urllib.request
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "kota-zo/myspoti")
+REPO = os.environ.get("GITHUB_REPOSITORY", "hunter-pkg/ima-music")
 GREEN = 0x1ED760
 LOGO = f"https://raw.githubusercontent.com/{REPO}/main/docs/brand/ima-logo-512.png"
 MAX_DESCRIPTION = 3900  # Discord allows 4096 in an embed description

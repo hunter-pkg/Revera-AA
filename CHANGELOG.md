@@ -1,60 +1,10 @@
 # Changelog
 
-## 0.34.0-beta.7
+## 1.4.0
 
-* Reduced cold start and post install warmth by skipping eager Spotify Native Engine startup when audio extensions lead, warming only the active track at launch, and staggering initial queue, cover, and library precaching
-* Read initial Android thermal status on startup and paused background cover preloads under light thermal warmth when Thermal Guard is enabled
-
-## 0.34.0-beta.6
-
-* Fixed music starting by itself several minutes after pausing when Android reclaims an idle background audio decoder, preserving the paused state and full queue until the next Play, Next, or queue tap
-
-## 0.34.0-beta.5
-
-* Fixed Android Auto cold autoplay wiping a restored playlist or radio queue down to a single track
-* Made Android Auto autoplay start immediately when audio extensions or downloads are ready instead of waiting for Spotify engine registration
-* Prevented Android Auto autoplay from hijacking playback when another audio app is already playing, or overriding a manual pause
-* Fixed cold resume of a downloaded track dropping streamed songs after it when online
-* Sped up synced lyrics loading by cancelling unused slower backup lookups once a match wins, fixed romanization caching on partial results, and prevented stale lookups from overwriting cleared caches
-* Capped Immersive player title and artist marquee scrolling to save battery when idle, fixed cancelled swipes leaving stale covers, and reduced Classic player recompositions during color transitions
-
-## 0.34.0-beta.4
-
-* Fixed playback resuming on its own if paused while a stalled stream reconnected
-* Fixed hidden ("Not interested") tracks playing during crossfade or AutoMix transitions
-* Stopped background crossfade and AutoMix timers when paused and lowered early AutoMix polling for cooler battery performance
-* Fixed home screen widgets flashing old track lyrics, restarting lyrics downloads, lagging after seeking backward, or losing updates across threads
-* Fixed media session staying inactive after sign out when kept bound by Bluetooth or Android Auto
-
-## 0.34.0-beta.3
-
-* Fixed Previous button and album cover right swipe getting stuck on Track 2 after restarting the app
-* Fixed home screen widgets staying on the Pause icon when closing the app from Recents
-* Fixed Classic look album art swipe getting stuck after swiping back on Track 1
-* Reduced phone heat on all devices by pausing widget lyric updates while IMA is open on screen and cutting startup widget redraws
-
-## 0.34.0-beta.2
-
-* Fixed phone heating by stopping idle glass redraw loops, reducing shader and shadow load, and pausing widget updates when the screen is off
-* Fixed the Previous button getting stuck after force closing and restarting the app
-* Fixed the "View profile" button under your name in the profile menu
-* Made the Home greeting card compact with a single play button on the right while keeping the time of day theme artwork
-* Includes all beta features: 3 home screen widgets (1x1, 2x1, 4x2) with widget settings, Repeat All Track 1 wrap, album art swipe to previous anytime, and the optional "Always skip to previous track" setting
-
-## 0.34.0-beta.1
-
-* Added 3 home screen widgets (1x1, 2x1, and 4x2) with widget settings
-* Fixed the Previous button when switching from Spotify fallback tracks
-* Pressing Previous on Track 1 now loops to the last song when Repeat All is on
-* Swiping right on album art now goes straight to the previous song anytime
-* Added an optional "Always skip to previous track" toggle in Playback Settings
-* Updated the Android TV app banner
-
-## 0.33.0-beta.1
-
-- Public IMA Beta channel (`music.ima.beta`), installs side by side with stable IMA and receives beta updates only
-- Added Pass QR setup on Android TV (Welcome screen and TV Settings)
-- Fixed Pass QR receiver socket startup and TV D-pad focus layout
+* **Standalone IMA Music package (`ima.music`):** Install this update from the release page to move to the new standalone app. Once opened, tap **Uninstall** when prompted to remove the previous app copy (Morphe users: install the updated `1.4.0` Morphe build and uninstall the old copy).
+* **Home screen widgets & cooler performance:** Added Compact, Quality & Lyrics, and Dashboard home screen widgets, reduced cold start and background warmth, removed idle Liquid Glass GPU loops, and sped up synced lyrics loading.
+* **Android Auto & playback reliability:** Faster cold Android Auto autoplay with full queue retention, active audio hijack protection, fixed spontaneous playback after long pauses, instant album cover right swipe and optional always skip Previous, and preserved preceding tracks across cold restarts.
 
 ## 1.3.2
 
