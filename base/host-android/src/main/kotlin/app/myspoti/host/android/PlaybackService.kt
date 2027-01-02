@@ -408,6 +408,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     private fun apply(raw: NowPlayingInfo) {
+        if (!session.isActive) session.isActive = true
         // Every surface fed from here (notification, lock screen, car, Bluetooth) is large: the queue and
         // the lists hand over the 64/300 px id, whatever the caller did; also the key of the cover cache.
         val info = raw.coverUrl?.let { raw.copy(coverUrl = Covers.large(it)) } ?: raw

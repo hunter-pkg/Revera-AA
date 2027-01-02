@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34.0-beta.4
+
+* Fixed playback resuming on its own if paused while a stalled stream reconnected
+* Fixed hidden ("Not interested") tracks playing during crossfade or AutoMix transitions
+* Stopped background crossfade and AutoMix timers when paused and lowered early AutoMix polling for cooler battery performance
+* Fixed home screen widgets flashing old track lyrics, restarting lyrics downloads, lagging after seeking backward, or losing updates across threads
+* Fixed media session staying inactive after sign out when kept bound by Bluetooth or Android Auto
+
 ## 0.34.0-beta.3
 
 * Fixed Previous button and album cover right swipe getting stuck on Track 2 after restarting the app
