@@ -49,6 +49,15 @@ class NowPlayingWidget : AppWidgetProvider() {
         private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val http by lazy { OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build() }
 
+        fun markPaused(context: Context) {
+            val s = shown
+            if (s.playing) shown = s.copy(playing = false)
+            val app = context.applicationContext
+            val manager = AppWidgetManager.getInstance(app)
+            val ids = manager.getAppWidgetIds(ComponentName(app, NowPlayingWidget::class.java))
+            if (ids.isNotEmpty()) render(app, manager, ids)
+        }
+
         /** The track on screen changed (or its play state): redraw the widgets, if any. */
         fun show(context: Context, title: String, artist: String, coverUrl: String?, playing: Boolean) {
             val next = Shown(title, artist, coverUrl, playing)

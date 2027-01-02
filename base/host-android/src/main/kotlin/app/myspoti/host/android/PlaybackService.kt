@@ -117,6 +117,7 @@ interface PlaybackControls {
     fun setShuffle(on: Boolean) {}
     fun startRadio() {}
     fun cycleRepeat() {}
+    fun onServiceStopped() {}
     /** What plays is a podcast episode. */
     val isEpisode: Boolean get() = false
     /** Skips [deltaMs] within the episode; at its end, goes on to the next item. */
@@ -222,6 +223,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        if (!playingRemote) controls?.onServiceStopped()
         instance = null
         releaseLocks()
         session.release()
@@ -246,6 +248,7 @@ class PlaybackService : MediaBrowserServiceCompat() {
         // the setting off): between two songs, or held by a call or another app's sound, the
         // player started again on its own once the service had gone.
         if (current != null) controls?.pause()
+        controls?.onServiceStopped()
         if (!sounding) { stopSelf(); return }
         handler.postDelayed({
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

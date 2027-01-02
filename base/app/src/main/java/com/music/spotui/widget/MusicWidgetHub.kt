@@ -102,6 +102,7 @@ object MusicWidgetHub {
     private var nextCoverJob: Job? = null
     @Volatile private var currentCoverLoadingUrl: String? = null
     @Volatile private var nextCoverLoadingUrl: String? = null
+    @Volatile private var appVisible = false
     @Volatile private var screenReceiverRegistered = false
     private val screenOnReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent?) {
@@ -133,6 +134,92 @@ object MusicWidgetHub {
             if (!screenReceiverRegistered) return
             runCatching { app.unregisterReceiver(screenOnReceiver) }
             screenReceiverRegistered = false
+        }
+    }
+
+    fun setAppVisible(context: Context, visible: Boolean) {
+        val app = context.applicationContext
+        appRef = app
+        if (appVisible == visible) return
+        appVisible = visible
+        if (visible) {
+            stopTicker()
+        } else if (snapshot.playing && hasLyricsWidget(app)) {
+            val cur = snapshot
+            val lyr = cachedLyrics
+            if (WidgetPrefs.showLyrics && !cur.ad && lyr != null && lyr.synced && lyr.lines.isNotEmpty()) {
+                val win = WidgetFormat.activeLyricWindow(lyr.lines, true, estimatedPositionMs(cur))
+                if (win.activeIndex != cur.lyrics.activeIndex || win.current != cur.lyrics.current) {
+                    snapshot = cur.copy(lyrics = win, lyricsStatus = LyricsStatus.LOADED)
+                    renderQualityWidgets(app)
+                }
+            }
+            syncTicker(app)
+        }
+    }
+
+    fun markPaused(context: Context) {
+        val app = context.applicationContext
+        appRef = app
+        stopTicker()
+        val prev = snapshot
+        if (prev.playing) {
+            snapshot = prev.copy(
+                playing = false,
+                positionMs = estimatedPositionMs(prev),
+                positionAtElapsedMs = SystemClock.elapsedRealtime(),
+            )
+        }
+        if (hasAnyWidget(app)) renderAll(app)
+    }
+
+    fun showRestoredPaused(
+        context: Context,
+        uri: String,
+        title: String,
+        artist: String,
+        album: String,
+        coverUrl: String?,
+        durationMs: Long,
+        positionMs: Long,
+        queueItems: List<SongPlayer.QueueItem>,
+    ) {
+        val app = context.applicationContext
+        appRef = app
+        stopTicker()
+        val trackId = if (uri.startsWith("spotify:track:")) uri.removePrefix("spotify:track:").substringBefore('?') else ""
+        val upNext = queueItems.take(2).map { q ->
+            UpNextEntry(
+                title = q.song.title,
+                artist = q.song.singer,
+                coverUrl = q.song.coverUri.ifBlank { null },
+                item = q,
+            )
+        }
+        snapshot = Snapshot(
+            uri = uri,
+            trackId = trackId,
+            title = title,
+            artist = artist,
+            album = album,
+            coverUrl = coverUrl,
+            playing = false,
+            ad = false,
+            durationMs = durationMs,
+            positionMs = positionMs,
+            positionAtElapsedMs = SystemClock.elapsedRealtime(),
+            quality = QualityBadge.Empty,
+            next = upNext.getOrNull(0),
+            next2 = upNext.getOrNull(1),
+            lyrics = LyricWindow.Empty,
+            lyricsStatus = LyricsStatus.IDLE,
+        )
+        if (!hasAnyWidget(app)) return
+        renderAll(app)
+        if (WidgetPrefs.showCover) {
+            if (coverUrl != null && coverUrl != currentCoverUrl) fetchCurrentCover(app, coverUrl)
+            val nextUrl = upNext.getOrNull(0)?.coverUrl
+            if (nextUrl != null && nextUrl != nextCoverUrl && hasDashboardWidget(app)) fetchNextCover(app, nextUrl)
         }
     }
 
@@ -529,7 +616,8 @@ object MusicWidgetHub {
     private fun syncTicker(app: Context) {
         val s = snapshot
         val lyrics = cachedLyrics
-        val shouldTick = WidgetPrefs.showLyrics &&
+        val shouldTick = !appVisible &&
+            WidgetPrefs.showLyrics &&
             s.playing &&
             !s.ad &&
             lyrics != null &&
@@ -552,7 +640,7 @@ object MusicWidgetHub {
             while (true) {
                 val cur = snapshot
                 val lyr = cachedLyrics
-                if (!cur.playing || cur.ad || lyr == null || !lyr.synced || lyr.lines.isEmpty() || !hasLyricsWidget(app)) break
+                if (appVisible || !cur.playing || cur.ad || lyr == null || !lyr.synced || lyr.lines.isEmpty() || !hasLyricsWidget(app)) break
                 val pm = app.getSystemService(android.os.PowerManager::class.java)
                 if (pm != null && !pm.isInteractive) {
                     ensureScreenOnReceiver(app)
@@ -565,7 +653,7 @@ object MusicWidgetHub {
                     renderQualityWidgets(app)
                 }
                 val sleepMs = win.nextChangeDelayMs ?: break
-                delay(sleepMs.coerceAtLeast(500L))
+                delay(sleepMs.coerceAtLeast(1_500L))
             }
         }
     }

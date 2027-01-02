@@ -314,6 +314,10 @@ fun PlayerScreen(navController: NavController) {
                     2 -> SongPlayer.swipeNext()
                     0 -> SongPlayer.swipePrevious()
                 }
+                kotlinx.coroutines.delay(300L)
+                if (artworkPagerState.currentPage != 1 && !artworkPagerState.isScrollInProgress) {
+                    artworkPagerState.scrollToPage(1)
+                }
             }
     }
 

@@ -708,6 +708,10 @@ object SongPlayer {
         // "pause" to a paused player while the session still said playing (#108).
         override fun play() { SongPlayer.play(by = "media session"); pushNotification(null, boundState?.likeState?.value ?: false) }
         override fun pause() { SongPlayer.pause(by = "media session"); pushNotification(null, boundState?.likeState?.value ?: false) }
+        override fun onServiceStopped() {
+            com.music.spotui.widget.NowPlayingWidget.markPaused(Graph.app)
+            com.music.spotui.widget.MusicWidgetHub.markPaused(Graph.app)
+        }
         override fun ignoreSystemPause(): Boolean {
             if (!LocalPlayer.active.value || !SongPlayer.isPlaying() || !AccountSync.holdsSpotifyPage) return false
             return mirrorPauseGuard.echoes(SystemClock.elapsedRealtime())
@@ -752,6 +756,7 @@ object SongPlayer {
     private var savedAtMs = 0L
     /** A local-player session was put back paused at launch: play restarts it there, not through Spotify. */
     private var restoredLocal = false
+    private var restoredPrev: List<SongsModel> = emptyList()
     @Volatile private var resumeWhenReady = false
 
     private fun restoreLastTrack(state: CurrentSongState) {
@@ -775,7 +780,9 @@ object SongPlayer {
         val contextName = p.getString("contextName", "").orEmpty()
         registerContextName(contextUri, contextName)
         currentContextUri = contextUri
-        _nowPlaying.value = NowPlaying(uri = uri, contextUri = contextUri, contextName = contextName)
+        val prevList = com.music.spotui.data.preferences.LastSession.decodeQueue(p.getString("prevQueue", null))
+        restoredPrev = prevList
+        _nowPlaying.value = NowPlaying(uri = uri, contextUri = contextUri, contextName = contextName, prev = prevList.lastOrNull())
         state.updateSongState(
             coverUri = app.myspoti.host.android.Covers.large(p.getString("cover", "").orEmpty()),
             title = title,
@@ -806,12 +813,28 @@ object SongPlayer {
             )
             scheduleCarQueuePublish()
         }
+        val restoredCover = app.myspoti.host.android.Covers.large(p.getString("cover", "").orEmpty()).ifBlank { null }
+        val restoredSinger = p.getString("singer", "").orEmpty()
+        val restoredAlbum = p.getString("album", "").orEmpty()
+        com.music.spotui.widget.NowPlayingWidget.show(Graph.app, title = title, artist = restoredSinger, coverUrl = restoredCover, playing = false)
+        com.music.spotui.widget.MusicWidgetHub.showRestoredPaused(
+            context = Graph.app,
+            uri = uri,
+            title = title,
+            artist = restoredSinger,
+            album = restoredAlbum,
+            coverUrl = restoredCover,
+            durationMs = durationMs,
+            positionMs = positionMs,
+            queueItems = widgetUpcomingItems(),
+        )
     }
 
     /** Saved on track change and on play/pause (not on every state). */
     private fun saveLastTrack(
         song: SongsModel, uri: String, liked: Boolean, contextUri: String, contextName: String,
         source: String = com.music.spotui.data.preferences.LastSession.SOURCE_SPOTIFY, queue: List<SongsModel>? = null,
+        prev: List<SongsModel>? = null,
     ) {
         val key = "$uri|$playing|$liked|$source|$contextUri"
         if (uri.isBlank() || key == savedLast) return
@@ -820,9 +843,11 @@ object SongPlayer {
         val p = lastTrackPrefs()
         // No queue known yet for this song: the one saved with it stays (a pause, a like), another song's goes.
         val kept = if (queue.isNullOrEmpty() && p.getString("uri", "") == uri) p.getString("queue", "").orEmpty() else null
+        val keptPrev = if (prev == null && p.getString("uri", "") == uri) p.getString("prevQueue", "").orEmpty() else null
         p.edit()
             .putString("source", source).putLong("savedAt", savedAtMs)
             .putString("queue", kept ?: queue?.let(com.music.spotui.data.preferences.LastSession::encodeQueue).orEmpty())
+            .putString("prevQueue", keptPrev ?: prev?.takeLast(20)?.let(com.music.spotui.data.preferences.LastSession::encodeQueue).orEmpty())
             .putString("contextUri", contextUri).putString("contextName", contextName)
             .putString("uri", uri).putString("title", song.title).putString("singer", song.singer)
             .putString("album", song.album).putString("cover", song.coverUri)
@@ -903,6 +928,7 @@ object SongPlayer {
         // Its own end puts nothing back on screen: the seq it ends with is no longer the last.
         seekSeq++; seekJob?.cancel(); seekUntil = 0L; seekUri = ""
         stateSeen = false
+        restoredPrev = emptyList()
         playing = false; bufferingState.value = false; adState.value = false; durationMs = 0L; positionMs = 0L
         currentTrackId = ""; currentContextUri = ""
         contextRegistry.clear(); contextRows.clear(); contextNames.clear(); library.clear()
@@ -1471,7 +1497,7 @@ object SongPlayer {
             album = song.album,
         )
         pushNotification(song, liked)
-        saveLastTrack(song, uri, liked, effectiveCtx, effectiveCtxName, queue = spotifyQueueOf(id))
+        saveLastTrack(song, uri, liked, effectiveCtx, effectiveCtxName, queue = spotifyQueueOf(id), prev = listOfNotNull(_nowPlaying.value.prev))
         trackListen(uri, song, com.music.spotui.data.local.ListenHistory.Source.SPOTIFY, playing)
         // A song never asked about (the one restored at launch is not a change): its state is asked
         // once, not read as "not liked" until the next song. A failed ask is not repeated by every state.
@@ -2491,12 +2517,16 @@ object SongPlayer {
         if (!wasRouting && !coldLocal) return false
         val curId = (if (wasRouting) routingState.value else null) ?: trackIdOf(_nowPlaying.value.uri)
         val list = routingSongs?.takeIf { wasRouting && it.isNotEmpty() }
-            ?: _queue.value.let { q -> listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song } }.takeIf { it.isNotEmpty() }
+            ?: (restoredPrev + _queue.value.let { q -> listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song } })
+                .distinctBy { it.spotifyTrackId.ifBlank { it.url } }
+                .takeIf { it.isNotEmpty() }
         val idx = list?.indexOfFirst { it.spotifyTrackId == curId && curId.isNotBlank() } ?: -1
         val target = when {
             forward && idx >= 0 -> list?.getOrNull(idx + 1)
             forward -> _nowPlaying.value.next ?: _queue.value.let { it.queued + it.nextUp }.firstOrNull()?.song
             !forward && restartAllowed && !wasRouting && getCurrentPosition() > 3_000L -> {
+                positionMs = 0L
+                positionAt = SystemClock.elapsedRealtime()
                 seekTo(0L)
                 return true
             }
@@ -2506,6 +2536,7 @@ object SongPlayer {
         }
         if (target != null && target.spotifyTrackId.isNotBlank()) {
             restoredLocal = false
+            restoredPrev = emptyList()
             val ctx = (if (wasRouting) routingContextUri else _nowPlaying.value.contextUri).ifBlank { null }
             val nextSongs = when {
                 list != null && idx >= 0 && forward -> list
@@ -3145,7 +3176,10 @@ object SongPlayer {
             return false
         }
         val q = _queue.value
-        val songs = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == id } }
+        val prev = if (restoredLocal) restoredPrev.filter { it.spotifyTrackId != id } else emptyList()
+        if (restoredLocal) restoredPrev = emptyList()
+        val base = (listOfNotNull(q.current) + (q.queued + q.nextUp).map { it.song }).takeIf { l -> l.any { it.spotifyTrackId == id } }
+        val songs = base?.let { prev + it }
         AppLog.d("audio: resume of $id asked to the extensions")
         playSong(np.uri, contextUri = np.contextUri.ifBlank { null }, positionMs = getCurrentPosition(), songs = songs)
         return true
@@ -5463,9 +5497,10 @@ object SongPlayer {
             trackListen("local:${t.id}", song, source, isPlaying)
             // An extension's stream or a download (it has a Spotify id): kept to come back to at launch.
             if (likeUri != null) {
+                val prev = LocalPlayer.preceding().map { localSong(it.second) }.filter { com.music.spotui.data.offline.OfflineSongKey.of(it).isNotBlank() }
                 val rest = LocalPlayer.upcoming().map { localSong(it.second) }.filter { com.music.spotui.data.offline.OfflineSongKey.of(it).isNotBlank() }
                 saveLastTrack(song.copy(coverUri = cover), likeUri, liked, LocalPlayer.contextUri, LocalPlayer.contextName,
-                    com.music.spotui.data.preferences.LastSession.SOURCE_LOCAL, listOf(song) + rest)
+                    com.music.spotui.data.preferences.LastSession.SOURCE_LOCAL, listOf(song) + rest, prev = prev)
             }
         }
     }
@@ -5478,14 +5513,18 @@ object SongPlayer {
         if (!restoredLocal) return false
         restoredLocal = false
         val q = _queue.value
-        val songs = listOfNotNull(q.current) + q.nextUp.map { it.song }
+        val curId = q.current?.spotifyTrackId
         val store = com.music.spotui.data.offline.OfflineStore
         val downloads = store.list().associateBy { it.trackId }
-        if (songs.firstOrNull()?.spotifyTrackId?.let(downloads::containsKey) != true) return false
+        if (curId?.let(downloads::containsKey) != true) return false
+        val prev = restoredPrev.filter { it.spotifyTrackId != curId }
+        restoredPrev = emptyList()
+        val songs = prev + listOfNotNull(q.current) + q.nextUp.map { it.song }
         val list = songs.mapNotNull { downloads[it.spotifyTrackId] }.map(store::toLocalTrack)
+        val startIndex = list.indexOfFirst { LocalPlayer.spotifyIdOf(it) == curId }.coerceAtLeast(0)
         // In the list it was played in, as the extensions' resume does.
         val np = _nowPlaying.value
-        LocalPlayer.play(list, 0, startMs = getCurrentPosition(), context = np.contextName.ifBlank { null }, contextUri = np.contextUri)
+        LocalPlayer.play(list, startIndex, startMs = getCurrentPosition(), context = np.contextName.ifBlank { null }, contextUri = np.contextUri)
         return true
     }
 

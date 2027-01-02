@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0-beta.3
+
+* Fixed Previous button and album cover right swipe getting stuck on Track 2 after restarting the app
+* Fixed home screen widgets staying on the Pause icon when closing the app from Recents
+* Fixed Classic look album art swipe getting stuck after swiping back on Track 1
+* Reduced phone heat on all devices by pausing widget lyric updates while IMA is open on screen and cutting startup widget redraws
+
 ## 0.34.0-beta.2
 
 * Fixed phone heating by stopping idle glass redraw loops, reducing shader and shadow load, and pausing widget updates when the screen is off
