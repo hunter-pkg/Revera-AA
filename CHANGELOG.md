@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.34.0-beta.6
+
+* Fixed music starting by itself several minutes after pausing when Android reclaims an idle background audio decoder, preserving the paused state and full queue until the next Play, Next, or queue tap
+
 ## 0.34.0-beta.5
 
 * Fixed Android Auto cold autoplay wiping a restored playlist or radio queue down to a single track

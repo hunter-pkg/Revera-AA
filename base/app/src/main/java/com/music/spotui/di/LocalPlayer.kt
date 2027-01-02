@@ -296,7 +296,11 @@ object LocalPlayer {
                 mixPaused()
                 if (exo === p) offload(p)
             }
-            if (playWhenReady && CastPlayback.active) { p.pause(); CastPlayback.play() }
+            if (playWhenReady && CastPlayback.active) { p.pause(); CastPlayback.play(); return }
+            if (playWhenReady && exo === p && p.playbackState == Player.STATE_IDLE && p.mediaItemCount > 0) {
+                log("play from idle: preparing again")
+                p.prepare()
+            }
         }
         // Moves the player makes by itself (not a seek, not a song's end): logged, so a song
         // jumping elsewhere shows where it went and why.
@@ -343,8 +347,12 @@ object LocalPlayer {
         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
             val web = generateSequence<Throwable>(error) { it.cause }.take(8)
                 .filterIsInstance<com.music.spotui.extensions.WebAudioRequired>().firstOrNull()
-            if (web != null && SongPlayer.playWebSource(web.videoId)) return
+            if (web != null && p.playWhenReady && SongPlayer.playWebSource(web.videoId)) return
             log("error ${error.errorCodeName}: ${generic(error.cause?.toString() ?: error.message.orEmpty())}")
+            if (!p.playWhenReady) {
+                log("error while paused: deferring recovery until next Play")
+                return
+            }
             val station = current()?.takeIf { it.isRadio }
             if (station != null) { radioError(p, station, error); return }
             val item = p.currentMediaItem?.localConfiguration?.uri ?: return
@@ -354,10 +362,6 @@ object LocalPlayer {
             if (item.scheme != com.music.spotui.extensions.ExtensionAudio.SCHEME) return
             val t = current() ?: return
             val noAudio = com.music.spotui.extensions.AudioRoute.isNoAudio(error)
-            if (noAudio && !p.playWhenReady && com.music.spotui.data.preferences.LosslessWifiPref.restrictsLossless) {
-                log("${t.title}: restricted source stopped while paused; resolve on the next Play")
-                return
-            }
             // No extension had it (the data source already asked twice): Spotify, no new ask.
             val again = errors.alreadyRetried(item.toString())
             if (!noAudio && !again) {
@@ -388,7 +392,7 @@ object LocalPlayer {
                     prefetch.launch {
                         if (decision.delayMs > 0L) kotlinx.coroutines.delay(decision.delayMs)
                         if (reResolve) runCatching { com.music.spotui.extensions.ExtensionAudio.resolve(item, again = true) }
-                        handler.post { if (exo === p && p.currentMediaItem?.localConfiguration?.uri == item) { p.prepare(); p.seekTo(at) } }
+                        handler.post { if (exo === p && p.playWhenReady && p.currentMediaItem?.localConfiguration?.uri == item) { p.prepare(); p.seekTo(at) } }
                     }
                     return
                 }
@@ -1817,8 +1821,8 @@ object LocalPlayer {
         endFade()
         cancelOnce("next")
         exo?.let {
-            if (it.hasNextMediaItem()) { lastRestartAtMs = 0L; com.music.spotui.extensions.Extensions.skipAsked("forward"); it.seekToNextMediaItem(); it.play() }
-            else if (repeat == LocalRepeat.ALL) { lastRestartAtMs = 0L; com.music.spotui.extensions.Extensions.skipAsked("forward"); it.seekTo(0, 0L); it.play() }
+            if (it.hasNextMediaItem()) { lastRestartAtMs = 0L; com.music.spotui.extensions.Extensions.skipAsked("forward"); it.seekToNextMediaItem(); if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() }
+            else if (repeat == LocalRepeat.ALL) { lastRestartAtMs = 0L; com.music.spotui.extensions.Extensions.skipAsked("forward"); it.seekTo(0, 0L); if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() }
             else if (atEnd(it)) { lastRestartAtMs = 0L; com.music.spotui.extensions.Extensions.skipAsked("forward") }
         }
     }
@@ -1842,6 +1846,7 @@ object LocalPlayer {
                 lastRestartAtMs = now
                 seekTo(0)
             }
+            if (it.playbackState == Player.STATE_IDLE && it.playWhenReady && it.mediaItemCount > 0) it.prepare()
         }
     }
     /** Back to the song before the current one, wherever this one is (a previous asked on another device or artwork swipe). */
@@ -1867,6 +1872,7 @@ object LocalPlayer {
                     seekTo(0)
                 }
             }
+            if (it.playbackState == Player.STATE_IDLE && it.playWhenReady && it.mediaItemCount > 0) it.prepare()
         }
     }
 
