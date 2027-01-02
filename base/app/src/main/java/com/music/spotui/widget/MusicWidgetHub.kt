@@ -29,8 +29,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -92,10 +94,11 @@ object MusicWidgetHub {
     @Volatile private var qualityUri: String = ""
     @Volatile private var appRef: Context? = null
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     private val http by lazy { OkHttpClient.Builder().callTimeout(10, TimeUnit.SECONDS).build() }
 
     private var lyricsJob: Job? = null
+    @Volatile private var lyricsJobKey: String = ""
     private var tickerJob: Job? = null
     private var qualityJob: Job? = null
     private var currentCoverJob: Job? = null
@@ -146,8 +149,8 @@ object MusicWidgetHub {
             stopTicker()
         } else if (snapshot.playing && hasLyricsWidget(app)) {
             val cur = snapshot
-            val lyr = cachedLyrics
-            if (WidgetPrefs.showLyrics && !cur.ad && lyr != null && lyr.synced && lyr.lines.isNotEmpty()) {
+            val lyr = activeSyncedLyrics(cur)
+            if (WidgetPrefs.showLyrics && lyr != null) {
                 val win = WidgetFormat.activeLyricWindow(lyr.lines, true, estimatedPositionMs(cur))
                 if (win.activeIndex != cur.lyrics.activeIndex || win.current != cur.lyrics.current) {
                     snapshot = cur.copy(lyrics = win, lyricsStatus = LyricsStatus.LOADED)
@@ -308,6 +311,7 @@ object MusicWidgetHub {
 
         val prev = snapshot
         val trackChanged = uri != prev.uri || title != prev.title || artist != prev.artist
+        val seekJumped = !trackChanged && kotlin.math.abs(positionMs - estimatedPositionMs(prev)) > 2_000L
         val trackId = if (ad) "" else WidgetFormat.normalizeTrackId(uri)
         val upNext = if (ad) emptyList() else queueItems.take(2).map { q ->
             UpNextEntry(
@@ -406,6 +410,7 @@ object MusicWidgetHub {
                 fetchLyrics(app, trackId, title, artist, album, durationMs, coverUrl.orEmpty(), trackKey)
             }
         }
+        if (trackChanged || seekJumped) stopTicker()
         syncTicker(app)
     }
 
@@ -440,13 +445,15 @@ object MusicWidgetHub {
     /** Called when [ExtensionAudio] receives stream metadata for the current track. */
     fun refreshQuality() {
         val app = appRef ?: return
-        if (!hasAnyWidget(app)) return
-        val prev = snapshot
-        if (prev.ad) return
-        val updated = resolveImmediateQuality(app) ?: return
-        if (updated == prev.quality) return
-        snapshot = prev.copy(quality = updated)
-        renderQualityWidgets(app)
+        scope.launch {
+            if (!hasAnyWidget(app)) return@launch
+            val prev = snapshot
+            if (prev.ad) return@launch
+            val updated = resolveImmediateQuality(app) ?: return@launch
+            if (updated == prev.quality) return@launch
+            snapshot = prev.copy(quality = updated)
+            renderQualityWidgets(app)
+        }
     }
 
     /** Called by any widget provider on `onUpdate` / `onEnabled`. */
@@ -478,6 +485,7 @@ object MusicWidgetHub {
         if (!hasAnyWidget(app)) {
             qualityJob?.cancel()
             lyricsJob?.cancel()
+            lyricsJobKey = ""
         }
     }
 
@@ -533,9 +541,13 @@ object MusicWidgetHub {
             repeat(SPOTIFY_QUALITY_RETRIES) { i ->
                 delay(if (i == 0) 1500L else 2000L)
                 if (snapshot.uri != uri || LocalPlayer.active.value) return@launch
-                val (bitrate, mime) = runCatching {
-                    MyspotiRuntime.spotify.player.audioInfo(uri)
-                }.getOrDefault(0 to "")
+                val (bitrate, mime) = try {
+                    withContext(Dispatchers.IO) { MyspotiRuntime.spotify.player.audioInfo(uri) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    0 to ""
+                }
                 if (bitrate > 0 && mime.isNotBlank()) {
                     val badge = WidgetFormat.classifySpotifyQuality(bitrate, mime)
                     if (snapshot.uri == uri && snapshot.quality != badge) {
@@ -562,6 +574,13 @@ object MusicWidgetHub {
         durationMs = durationMs,
     ).key
 
+    private fun activeSyncedLyrics(s: Snapshot): Lyrics? {
+        if (s.ad || s.title.isBlank()) return null
+        val key = lyricsTrackKey(s.trackId, s.title, s.artist, s.album, s.durationMs)
+        if (cachedLyricsKey != key) return null
+        return cachedLyrics?.takeIf { it.synced && it.lines.isNotEmpty() }
+    }
+
     private fun fetchLyrics(
         app: Context,
         trackId: String,
@@ -572,7 +591,9 @@ object MusicWidgetHub {
         coverUrl: String,
         trackKey: String,
     ) {
+        if (lyricsJob?.isActive == true && lyricsJobKey == trackKey) return
         lyricsJob?.cancel()
+        lyricsJobKey = trackKey
         val track = LyricsApi.Track(
             trackId = trackId,
             title = title,
@@ -584,14 +605,29 @@ object MusicWidgetHub {
         val cached = LyricsApi.cached(track)
         if (cached != null) {
             applyLyrics(app, trackKey, cached)
-            if (LyricsApi.settled(track)) return
+            if (LyricsApi.settled(track)) {
+                lyricsJobKey = ""
+                return
+            }
         }
         lyricsJob = scope.launch {
-            val fetched = runCatching { LyricsApi.fetch(track)?.let { LyricsApi.cached(track) ?: it } }.getOrNull()
-            val cur = snapshot
-            val curKey = lyricsTrackKey(cur.trackId, cur.title, cur.artist, cur.album, cur.durationMs)
-            if (curKey != trackKey) return@launch
-            applyLyrics(app, trackKey, fetched)
+            try {
+                val fetched = try {
+                    withContext(Dispatchers.IO) {
+                        LyricsApi.fetch(track)?.let { LyricsApi.cached(track) ?: it }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Throwable) {
+                    null
+                }
+                val cur = snapshot
+                val curKey = lyricsTrackKey(cur.trackId, cur.title, cur.artist, cur.album, cur.durationMs)
+                if (curKey != trackKey) return@launch
+                applyLyrics(app, trackKey, fetched)
+            } finally {
+                if (lyricsJobKey == trackKey) lyricsJobKey = ""
+            }
         }
     }
 
@@ -615,14 +651,11 @@ object MusicWidgetHub {
 
     private fun syncTicker(app: Context) {
         val s = snapshot
-        val lyrics = cachedLyrics
+        val lyrics = activeSyncedLyrics(s)
         val shouldTick = !appVisible &&
             WidgetPrefs.showLyrics &&
             s.playing &&
-            !s.ad &&
             lyrics != null &&
-            lyrics.synced &&
-            lyrics.lines.isNotEmpty() &&
             hasLyricsWidget(app)
 
         if (!shouldTick) {
@@ -639,8 +672,8 @@ object MusicWidgetHub {
         tickerJob = scope.launch {
             while (true) {
                 val cur = snapshot
-                val lyr = cachedLyrics
-                if (appVisible || !cur.playing || cur.ad || lyr == null || !lyr.synced || lyr.lines.isEmpty() || !hasLyricsWidget(app)) break
+                val lyr = activeSyncedLyrics(cur)
+                if (appVisible || !cur.playing || lyr == null || !hasLyricsWidget(app)) break
                 val pm = app.getSystemService(android.os.PowerManager::class.java)
                 if (pm != null && !pm.isInteractive) {
                     ensureScreenOnReceiver(app)
@@ -676,7 +709,7 @@ object MusicWidgetHub {
         currentCoverJob?.cancel()
         currentCoverJob = scope.launch {
             try {
-                val bmp = downloadRoundedBitmap(url, COVER_SIZE_PX, COVER_CORNER_PX) ?: return@launch
+                val bmp = withContext(Dispatchers.IO) { downloadRoundedBitmap(url, COVER_SIZE_PX, COVER_CORNER_PX) } ?: return@launch
                 if (snapshot.coverUrl != url) return@launch
                 currentCover = bmp
                 currentCoverUrl = url
@@ -693,7 +726,7 @@ object MusicWidgetHub {
         nextCoverJob?.cancel()
         nextCoverJob = scope.launch {
             try {
-                val bmp = downloadRoundedBitmap(url, NEXT_COVER_SIZE_PX, NEXT_COVER_CORNER_PX) ?: return@launch
+                val bmp = withContext(Dispatchers.IO) { downloadRoundedBitmap(url, NEXT_COVER_SIZE_PX, NEXT_COVER_CORNER_PX) } ?: return@launch
                 if (snapshot.next?.coverUrl != url) return@launch
                 nextCover = bmp
                 nextCoverUrl = url
