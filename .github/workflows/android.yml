@@ -21,7 +21,7 @@ on:
       tv_version:
         description: "Version for silent TV APK build"
         required: false
-        default: "1.3.2"
+        default: "1.4.0"
         type: string
 
 permissions:
@@ -286,7 +286,7 @@ jobs:
           TV_APK="app/build/release-apks/IMA-${VERSION}-TV.apk"
           test -f "$TV_APK" || { ls -la app/build/release-apks/; exit 1; }
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$TV_APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$TV_APK" | grep "package: name='app.revera.aa'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$TV_APK" | grep "package: name='ima.music'"
       - uses: actions/upload-artifact@v7
         with:
           name: ima-silent-tv-apk
