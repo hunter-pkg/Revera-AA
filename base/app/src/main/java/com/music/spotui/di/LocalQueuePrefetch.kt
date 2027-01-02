@@ -36,6 +36,21 @@ import kotlinx.coroutines.SupervisorJob
  */
 internal object LocalQueuePrefetch {
     private const val HEAD_KEEP_MS = 10 * 60_000L
+    private const val COLD_START_QUIET_MS = 6_000L
+    private val startedAtMs by lazy {
+        runCatching { android.os.Process.getStartElapsedRealtime() }
+            .getOrElse { android.os.SystemClock.elapsedRealtime() }
+    }
+    private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    private val coldStartLock = Any()
+    private var pendingColdStart: Runnable? = null
+
+    private fun cancelColdStart() {
+        synchronized(coldStartLock) {
+            pendingColdStart?.let(mainHandler::removeCallbacks)
+            pendingColdStart = null
+        }
+    }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val thermalGuard by lazy { ThermalGuard.fromContext(Graph.app) }
@@ -64,6 +79,35 @@ internal object LocalQueuePrefetch {
         remainingCurrentMs: Long,
         forceRestart: Boolean = false,
     ) {
+        cancelColdStart()
+        val quietLeft = COLD_START_QUIET_MS - (android.os.SystemClock.elapsedRealtime() - startedAtMs)
+        if (!forceRestart && quietLeft > 500L && remainingCurrentMs > quietLeft + 15_000L) {
+            val deferred = object : Runnable {
+                override fun run() {
+                    synchronized(coldStartLock) {
+                        if (pendingColdStart !== this) return
+                        pendingColdStart = null
+                    }
+                    if (!LocalPlayer.active.value || CastPlayback.active) return
+                    scheduleNow(tracks, currentIndex, repeatMode, (remainingCurrentMs - quietLeft).coerceAtLeast(0L), forceRestart = false)
+                }
+            }
+            synchronized(coldStartLock) {
+                pendingColdStart = deferred
+                mainHandler.postDelayed(deferred, quietLeft)
+            }
+            return
+        }
+        scheduleNow(tracks, currentIndex, repeatMode, remainingCurrentMs, forceRestart)
+    }
+
+    private fun scheduleNow(
+        tracks: List<LocalTrack>,
+        currentIndex: Int,
+        repeatMode: Int,
+        remainingCurrentMs: Long,
+        forceRestart: Boolean,
+    ) {
         preloadCovers(tracks, currentIndex)
         val candidates = QueuePrefetcher.selectUpcoming(
             queue = tracks,
@@ -88,7 +132,7 @@ internal object LocalQueuePrefetch {
     private val preloadedCovers = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
 
     private fun preloadCovers(tracks: List<LocalTrack>, currentIndex: Int) {
-        if (DataSaver.active || EnergySettings.state.value.policy.saverEnabled || !OfflineStore.isOnline(Graph.app)) return
+        if (DataSaver.active || EnergySettings.state.value.policy.saverEnabled || EnergySettings.thermalLightOrWorse || !OfflineStore.isOnline(Graph.app)) return
         val count = if (DataSaver.metered) 1 else 3
         val urls = (1..count).mapNotNull { o ->
             tracks.getOrNull(currentIndex + o)?.artUri?.toString()?.takeIf { it.startsWith("http") }
@@ -98,7 +142,7 @@ internal object LocalQueuePrefetch {
         if (preloadedCovers.size > 120) synchronized(preloadedCovers) {
             while (preloadedCovers.size > 80) preloadedCovers.iterator().let { it.next(); it.remove() }
         }
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
+        mainHandler.post {
             runCatching {
                 val rm = com.bumptech.glide.Glide.with(Graph.app)
                 urls.forEach { rm.load(it).diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL).centerCrop().preload(640, 640) }
@@ -107,11 +151,13 @@ internal object LocalQueuePrefetch {
     }
 
     fun cancel(clearHeads: Boolean = false) {
+        cancelColdStart()
         prefetcher.cancel()
         if (clearHeads) StreamHead.clear()
     }
 
     fun reset(clearHeads: Boolean = false) {
+        cancelColdStart()
         prefetcher.reset()
         if (clearHeads) StreamHead.clear()
     }

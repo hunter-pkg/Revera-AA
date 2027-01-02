@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.34.0-beta.7
+
+* Reduced cold start and post install warmth by skipping eager Spotify Native Engine startup when audio extensions lead, warming only the active track at launch, and staggering initial queue, cover, and library precaching
+* Read initial Android thermal status on startup and paused background cover preloads under light thermal warmth when Thermal Guard is enabled
+
 ## 0.34.0-beta.6
 
 * Fixed music starting by itself several minutes after pausing when Android reclaims an idle background audio decoder, preserving the paused state and full queue until the next Play, Next, or queue tap

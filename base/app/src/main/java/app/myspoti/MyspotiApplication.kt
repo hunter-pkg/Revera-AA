@@ -103,6 +103,7 @@ class MyspotiApplication : Application() {
     private fun prefetch() {
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             app.myspoti.host.android.MyspotiRuntime.api.ready.first { it }
+            kotlinx.coroutines.delay(5_000L)
             if (!getSharedPreferences("myspoti_prefs", MODE_PRIVATE).getBoolean("LoggedIn", false)) return@launch
             val api = com.music.spotui.data.api.Api()
             launch { runCatching { api.getLibraryRoot().collect {} } }
